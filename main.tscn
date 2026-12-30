@@ -1,0 +1,132 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/estrutura.glb" id="1_estrutura"]
+[ext_resource type="PackedScene" path="res://assets/sala_fixa.glb" id="2_sala"]
+[ext_resource type="PackedScene" path="res://assets/cozinha_fixa.glb" id="3_cozinha"]
+[ext_resource type="PackedScene" path="res://assets/quarto_principal_fixo.glb" id="4_quarto"]
+[ext_resource type="PackedScene" path="res://assets/quarto_2_fixo.glb" id="5_quarto2"]
+[ext_resource type="PackedScene" path="res://assets/banheiro.glb" id="6_banheiro"]
+[ext_resource type="PackedScene" path="res://assets/exterior.glb" id="7_exterior"]
+[ext_resource type="PackedScene" path="res://assets/gato.glb" id="8_gato"]
+[ext_resource type="Script" path="res://main.gd" id="9_main"]
+[ext_resource type="Script" path="res://player.gd" id="10_player"]
+[ext_resource type="PackedScene" path="res://assets/mae.glb" id="11_mae"]
+[ext_resource type="PackedScene" path="res://assets/filho.glb" id="12_filho"]
+[ext_resource type="Script" path="res://filho_npc.gd" id="13_filho_npc"]
+[ext_resource type="Script" path="res://expressao_facial.gd" id="14_expressao"]
+[ext_resource type="Script" path="res://gato_npc.gd" id="15_gato_npc"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.2, 0.42, 0.8, 1)
+sky_horizon_color = Color(0.78, 0.86, 0.95, 1)
+sky_curve = 0.1
+ground_bottom_color = Color(0.35, 0.36, 0.34, 1)
+ground_horizon_color = Color(0.78, 0.86, 0.95, 1)
+sun_angle_max = 20.0
+sun_curve = 0.05
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.85, 0.88, 0.95, 1)
+ambient_light_energy = 0.32
+background_energy_multiplier = 1.1
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 0.90
+
+[sub_resource type="CapsuleShape3D" id="Capsula"]
+radius = 0.22
+height = 1.6
+
+[sub_resource type="CapsuleShape3D" id="CapsulaFilho"]
+radius = 0.17
+height = 1.2
+
+[node name="TourApartamento" type="Node3D"]
+script = ExtResource("9_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.883, -0.221, 0.415, 0, 0.883, 0.469, -0.469, -0.415, 0.781, 5, 12, 6)
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 1.05
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 28.0
+directional_shadow_split_1 = 0.2
+directional_shadow_split_2 = 0.5
+directional_shadow_split_3 = 0.8
+
+[node name="Estrutura" parent="." instance=ExtResource("1_estrutura")]
+
+[node name="SalaFixa" parent="." instance=ExtResource("2_sala")]
+
+[node name="CozinhaFixa" parent="." instance=ExtResource("3_cozinha")]
+
+[node name="QuartoPrincipalFixo" parent="." instance=ExtResource("4_quarto")]
+
+[node name="Quarto2Fixo" parent="." instance=ExtResource("5_quarto2")]
+
+[node name="Banheiro" parent="." instance=ExtResource("6_banheiro")]
+
+[node name="Exterior" parent="." instance=ExtResource("7_exterior")]
+
+[node name="GatoPreto" parent="." instance=ExtResource("8_gato")]
+script = ExtResource("15_gato_npc")
+
+[node name="Jogador" type="CharacterBody3D" parent="."]
+collision_layer = 2
+collision_mask = 7
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.2, -0.35)
+floor_snap_length = 0.4
+script = ExtResource("10_player")
+
+[node name="Colisao" type="CollisionShape3D" parent="Jogador"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("Capsula")
+
+[node name="Modelo" parent="Jogador" instance=ExtResource("11_mae")]
+visible = false
+
+[node name="Expressao" type="Node" parent="Jogador"]
+script = ExtResource("14_expressao")
+
+
+[node name="PivoCamera" type="Node3D" parent="Jogador"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+
+[node name="BracoCamera" type="SpringArm3D" parent="Jogador/PivoCamera"]
+collision_mask = 5
+spring_length = 0.0
+margin = 0.1
+
+[node name="Camera3D" type="Camera3D" parent="Jogador/PivoCamera/BracoCamera"]
+near = 0.05
+far = 120.0
+fov = 72.0
+
+[node name="Filho" type="CharacterBody3D" parent="."]
+collision_layer = 2
+collision_mask = 7
+transform = Transform3D(0.045, 0, -0.999, 0, 1, 0, 0.999, 0, 0.045, 3.4, 0.02, -2.8)
+floor_snap_length = 0.3
+script = ExtResource("13_filho_npc")
+
+[node name="Colisao" type="CollisionShape3D" parent="Filho"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("CapsulaFilho")
+
+[node name="Modelo" parent="Filho" instance=ExtResource("12_filho")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Expressao" type="Node" parent="Filho"]
+script = ExtResource("14_expressao")
+mapa_colunas = {"neutra": 0, "feliz": 1, "rindo": 2, "chorando": 3, "manhoso": 4, "sonolento": 5, "surpreso": 6, "bravo": 7, "aliviado": 8, "piscando": 9}
+sem_piscar = Array[StringName]([&"piscando", &"rindo", &"sonolento"])
