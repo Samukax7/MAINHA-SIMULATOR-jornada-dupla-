@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""Atlas pintado do centro comercial (Lista 6 C1, Agente A,
+2026-12-29). Um PNG 1024x1024, grade 3x3 de celulas 341px:
+delegacia, bombeiros, farmacia / correios, loterica, moveis /
+roupas, detalhes (arvore+poste), piso (calcada pintada).
+centro_comercial.gd usa os mesmos numeros (REGIOES).
+
+Estilo: fundo pintado aprovado do mercado (pastel coral/
+manteiga/marrom-salmao, Coloni/PS1), nomes genericos, sem
+marca real, loterica sem aposta/numero/premio. So fachada:
+vitrine e pintura atras do vidro, igual ao mercado.
+Alpha: ceu = 0 (ceu do motor); janela acesa = 191 (shader
+exterior acende a noite pelo alpha, mesmo truque da rua do
+mercado_fundo); resto opaco. Sem textura por horario.
+Uso: python3 gerar_centro_comercial.py.txt
+(saida: centro-comercial-atlas.png ao lado deste arquivo)
+"""
+import os
+import random
+from PIL import Image, ImageDraw, ImageFont
+
+random.seed(61)
+W = H = 1024
+CEL = 341
+img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+d = ImageDraw.Draw(img, "RGBA")
+
+REGIOES = {
+    "delegacia": (0, 0), "bombeiros": (341, 0),
+    "farmacia": (682, 0), "correios": (0, 341),
+    "loterica": (341, 341), "moveis": (682, 341),
+    "roupas": (0, 682), "detalhes": (341, 682),
+    "piso": (682, 682),
+}
+
+CORAL = (242, 120, 92, 255)
+VERMELHO_CONTIDO = (205, 90, 80, 255)
+MANTEIGA = (247, 215, 116, 255)
+CREME = (255, 243, 224, 255)
+MARROM = (122, 74, 58, 255)
+SALMAO = (242, 164, 136, 255)
+MENTA = (154, 209, 184, 255)
+AZUL = (168, 204, 232, 255)
+VERDE = (127, 191, 142, 255)
+ROSA = (246, 183, 196, 255)
+LILAS = (196, 181, 232, 255)
+BRANCO = (255, 252, 245, 255)
+VIDRO_DIA = (196, 226, 238, 255)
+JANELA_ACESA = (255, 214, 130, 191)  # alpha 191 = acende
+INTERIOR = (252, 238, 214, 255)
+
+FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def fonte(tam):
+    return ImageFont.truetype(FB, tam)
+
+
+def texto_centro(cx, cy, s, tam, cor=MARROM):
+    f = fonte(tam)
+    bb = d.textbbox((0, 0), s, font=f)
+    d.text((cx - (bb[2] - bb[0]) / 2 - bb[0],
+            cy - (bb[3] - bb[1]) / 2 - bb[1]), s, font=f, fill=cor)
+
+
+def rr(x0, y0, x1, y1, r, fill, outline=None, width=2):
+    r = max(0, min(r, (x1 - x0) / 2 - 1, (y1 - y0) / 2 - 1))
+    d.rounded_rectangle([x0, y0, x1, y1], r, fill=fill,
+                        outline=outline, width=width)
+
+
+def janela(x, y, w, h, acesa=True, grade=False):
+    d.rectangle([x, y, x + w, y + h],
+                fill=JANELA_ACESA if acesa else VIDRO_DIA,
+                outline=MARROM, width=3)
+    d.line([x + w / 2, y, x + w / 2, y + h], fill=MARROM,
+           width=2)
+    if grade:
+        for gx in (x + w * 0.25, x + w * 0.75):
+            d.line([gx, y, gx, y + h], fill=(90, 100, 115, 255),
+                   width=3)
+
+
+def porta(x, y_base, w, h, cor=MARROM):
+    rr(x, y_base - h, x + w, y_base, 6, cor, MARROM, 3)
+    d.rectangle([x + 8, y_base - h + 10, x + w - 8,
+                 y_base - h * 0.45], fill=VIDRO_DIA,
+                outline=MARROM, width=2)
+    d.ellipse([x + w - 16, y_base - h * 0.42,
+               x + w - 6, y_base - h * 0.42 + 10], fill=MANTEIGA)
+    # N19 (2026-12-30): fachada sinalizada -- plaquinha
+    # FECHADO pendurada na porta; a entrada de verdade da
+    # rua e o Mercadao, nenhuma porta daqui chama interacao
+    px0, px1 = x + w / 2 - 30, x + w / 2 + 30
+    py = y_base - h * 0.62
+    d.line([x + w / 2 - 18, py - 12, px0 + 8, py],
+           fill=MARROM, width=2)
+    d.line([x + w / 2 + 18, py - 12, px1 - 8, py],
+           fill=MARROM, width=2)
+    rr(px0, py, px1, py + 24, 4, CREME, MARROM, 2)
+    texto_centro(x + w / 2, py + 12, "FECHADO", 13,
+                 (178, 62, 52, 255))
+
+
+def vitrine(x, y, w, h):
+    """Moldura + fundo de interior pintado; quem chama desenha
+    o conteudo dentro e o brilho por cima."""
+    d.rectangle([x, y, x + w, y + h], fill=INTERIOR,
+                outline=MARROM, width=4)
+
+
+def brilho_vidro(x, y, w, h):
+    d.polygon([(x + w * 0.16, y + h), (x + w * 0.32, y),
+               (x + w * 0.40, y), (x + w * 0.24, y + h)],
+              fill=(222, 238, 244, 255))
+
+
+def base_fachada(ox, oy, parede, faixa_cor, nome,
+                 nome_cor=BRANCO, tam_nome=40):
+    """Parede + platibanda + faixa do letreiro + rodape +
+    calcada. Devolve (x0, x1, y_topo_parede, y_base)."""
+    x0, x1 = ox + 6, ox + CEL - 6
+    y_plat, y_base = oy + 34, oy + CEL - 26
+    # platibanda com telha salmao
+    d.rectangle([x0 - 4, y_plat, x1 + 4, y_plat + 20],
+                fill=(196, 110, 84, 255), outline=MARROM, width=2)
+    for tx in range(int(x0), int(x1), 26):
+        d.line([tx, y_plat + 3, tx - 6, y_plat + 18],
+               fill=(176, 96, 78, 255), width=3)
+    d.rectangle([x0, y_plat + 20, x1, y_base], fill=parede)
+    # textura de parede: manchas suaves (pintado, nao foto)
+    for _ in range(26):
+        mx = random.randint(int(x0) + 8, int(x1) - 30)
+        my = random.randint(y_plat + 30, y_base - 30)
+        tom = random.choice([(255, 255, 255, 255),
+                             (0, 0, 0, 255)])
+        # mistura manual leve: retangulo quase da cor da parede
+        cor = tuple(int(parede[i] * 0.94 + tom[i] * 0.06)
+                    for i in range(3)) + (255,)
+        d.rectangle([mx, my, mx + random.randint(14, 34),
+                     my + random.randint(6, 14)], fill=cor)
+    # faixa do letreiro
+    d.rectangle([x0, y_plat + 26, x1, y_plat + 26 + 56],
+                fill=faixa_cor, outline=MARROM, width=3)
+    texto_centro((x0 + x1) / 2, y_plat + 26 + 29, nome,
+                 tam_nome, nome_cor)
+    # rodape + calcada pintada na base da celula
+    d.rectangle([x0, y_base - 18, x1, y_base],
+                fill=(196, 164, 140, 255))
+    d.rectangle([ox, y_base, ox + CEL, oy + CEL],
+                fill=(222, 210, 192, 255))
+    for gx in range(ox, ox + CEL, 57):
+        d.line([gx, y_base, gx - 10, oy + CEL],
+               fill=(192, 180, 162, 255), width=3)
+    return x0, x1, y_plat + 82, y_base
+
+
+def prateleira_caixinhas(x, y, w, linhas=3):
+    cores = [(238, 96, 72, 255), (246, 196, 64, 255),
+             (92, 190, 140, 255), (96, 160, 226, 255),
+             (240, 130, 160, 255), (156, 130, 220, 255)]
+    alt = 34
+    for i in range(linhas):
+        yy = y + i * alt
+        cx = x + 6
+        while cx < x + w - 26:
+            cw = random.choice([20, 26, 32])
+            rr(cx, yy + 6, cx + cw, yy + alt - 8, 3,
+               random.choice(cores), MARROM, 1)
+            d.rectangle([cx + 3, yy + 13, cx + cw - 3,
+                         yy + 20], fill=BRANCO)
+            cx += cw + 4
+        d.rectangle([x, yy + alt - 8, x + w, yy + alt - 3],
+                    fill=(196, 150, 120, 255))
+
+
+# ---------- C1.2 delegacia: sobria, sem cela/interior ----------
+def delegacia():
+    ox, oy = REGIOES["delegacia"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (196, 212, 226, 255), (84, 110, 140, 255),
+        "DELEGACIA")
+    # brasao generico: escudo com estrela (sem logo real)
+    cx, cy = ox + CEL / 2, oy + 24
+    d.polygon([(cx - 17, cy - 20), (cx + 17, cy - 20),
+               (cx + 17, cy + 4), (cx, cy + 22),
+               (cx - 17, cy + 4)], fill=MANTEIGA,
+              outline=MARROM, width=3)
+    texto_centro(cx, cy - 2, "★", 26, (84, 110, 140, 255))
+    porta(ox + CEL / 2 - 30, ybase, 60, 118, (96, 84, 80, 255))
+    janela(x0 + 26, ytop + 26, 66, 84, grade=True)
+    janela(x1 - 92, ytop + 26, 66, 84, grade=True)
+    janela(x0 + 26, ytop + 128, 66, 52, acesa=False, grade=True)
+    janela(x1 - 92, ytop + 128, 66, 52, acesa=False, grade=True)
+    # degraus
+    d.rectangle([ox + CEL / 2 - 44, ybase - 8,
+                 ox + CEL / 2 + 44, ybase],
+                fill=(200, 190, 176, 255), outline=MARROM, width=2)
+
+
+# ---------- C1.3 bombeiros: portao largo, vermelho contido ----
+def bombeiros():
+    ox, oy = REGIOES["bombeiros"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (252, 232, 200, 255), VERMELHO_CONTIDO,
+        "BOMBEIROS")
+    # portao de garagem largo com relevo pintado
+    gx0, gx1 = x0 + 30, x1 - 96
+    gy0 = ytop + 22
+    d.rectangle([gx0, gy0, gx1, ybase], fill=(206, 116, 96, 255),
+                outline=MARROM, width=4)
+    for i in range(5):
+        yy = gy0 + (ybase - gy0) * (i + 1) / 6
+        d.line([gx0, yy, gx1, yy], fill=(176, 92, 76, 255),
+               width=4)
+    for i in range(4):  # janelinhas do portao acendem
+        wx = gx0 + 14 + i * ((gx1 - gx0 - 28) / 4)
+        d.rectangle([wx, gy0 + 12, wx + 30, gy0 + 40],
+                    fill=JANELA_ACESA, outline=MARROM, width=2)
+    # faixa zebrada discreta na base do portao
+    for i in range(8):
+        bx = gx0 + i * (gx1 - gx0) / 8
+        d.polygon([(bx, ybase), (bx + 14, ybase - 16),
+                   (bx + 28, ybase - 16), (bx + 14, ybase)],
+                  fill=MANTEIGA if i % 2 == 0 else MARROM)
+    porta(x1 - 74, ybase, 52, 110, VERMELHO_CONTIDO)
+    janela(x1 - 78, ytop + 22, 60, 62)
+
+
+# ---------- C1.4 farmacia: vitrine + cruz generica ----------
+def farmacia():
+    ox, oy = REGIOES["farmacia"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (214, 240, 222, 255), (70, 160, 110, 255),
+        "FARMÁCIA")
+    # cruz generica em circulo (sinal de farmacia, nao marca)
+    cx, cy = ox + CEL / 2, oy + 22
+    d.ellipse([cx - 24, cy - 24, cx + 24, cy + 24], fill=BRANCO,
+              outline=(70, 160, 110, 255), width=4)
+    d.rectangle([cx - 6, cy - 16, cx + 6, cy + 16],
+                fill=(70, 160, 110, 255))
+    d.rectangle([cx - 16, cy - 6, cx + 16, cy + 6],
+                fill=(70, 160, 110, 255))
+    vx, vy, vw, vh = x0 + 22, ytop + 18, 196, 158
+    vitrine(vx, vy, vw, vh)
+    prateleira_caixinhas(vx + 8, vy + 12, vw - 16, 4)
+    brilho_vidro(vx, vy, vw, vh)
+    porta(x1 - 76, ybase, 56, 132, (70, 140, 100, 255))
+    janela(x1 - 80, ytop + 18, 64, 56)
+
+
+# ---------- C1.5 correios: balcao pintado, envelope generico --
+def correios():
+    ox, oy = REGIOES["correios"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (252, 238, 196, 255), (90, 140, 200, 255),
+        "CORREIOS")
+    # envelope pintado na faixa (icone generico, nao logo)
+    ex, ey = ox + CEL / 2 - 26, oy + 2
+    d.rectangle([ex, ey, ex + 52, ey + 30], fill=BRANCO,
+                outline=MARROM, width=3)
+    d.polygon([(ex, ey), (ex + 52, ey), (ex + 26, ey + 22)],
+              fill=(220, 232, 246, 255), outline=MARROM)
+    vx, vy, vw, vh = x0 + 22, ytop + 18, 204, 158
+    vitrine(vx, vy, vw, vh)
+    # balcao + prateleira de caixas de encomenda (pintura)
+    for i in range(3):
+        bx = vx + 16 + i * 62
+        rr(bx, vy + 18, bx + 50, vy + 58, 3,
+           (214, 178, 134, 255), MARROM, 2)
+        d.line([bx, vy + 38, bx + 50, vy + 38], fill=MARROM,
+               width=2)
+        d.rectangle([bx + 16, vy + 26, bx + 34, vy + 34],
+                    fill=BRANCO)
+    d.rectangle([vx + 10, vy + 96, vx + vw - 10, vy + 112],
+                fill=(150, 110, 80, 255))
+    d.rectangle([vx + 10, vy + 112, vx + vw - 10, vy + vh - 6],
+                fill=(120, 160, 205, 255))
+    brilho_vidro(vx, vy, vw, vh)
+    porta(x1 - 76, ybase, 56, 132, (90, 140, 200, 255))
+    janela(x1 - 80, ytop + 18, 64, 56)
+
+
+# ---------- C1.6 loterica: estreita, SEM aposta/numero --------
+def loterica():
+    ox, oy = REGIOES["loterica"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (250, 222, 196, 255), CORAL, "LOTÉRICA")
+    vx, vy, vw, vh = x0 + 22, ytop + 18, 168, 158
+    vitrine(vx, vy, vw, vh)
+    # balcao + cartazes abstratos (formas, nenhum numero/bola)
+    for i, cor in enumerate([MENTA, MANTEIGA, ROSA]):
+        px = vx + 14 + i * 52
+        rr(px, vy + 14, px + 42, vy + 70, 4, cor, MARROM, 2)
+        d.ellipse([px + 10, vy + 24, px + 32, vy + 46],
+                  fill=BRANCO, outline=MARROM, width=2)
+        d.rectangle([px + 8, vy + 54, px + 34, vy + 60],
+                    fill=MARROM)
+    d.rectangle([vx + 10, vy + 92, vx + vw - 10, vy + 108],
+                fill=(150, 110, 80, 255))
+    d.rectangle([vx + 10, vy + 108, vx + vw - 10, vy + vh - 6],
+                fill=SALMAO)
+    brilho_vidro(vx, vy, vw, vh)
+    porta(x1 - 96, ybase, 56, 132, (200, 110, 84, 255))
+    janela(x1 - 100, ytop + 18, 64, 56)
+
+
+# ---------- C1.7 moveis: vitrine larga, sofa/mesa pintados ----
+def moveis():
+    ox, oy = REGIOES["moveis"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (250, 234, 204, 255), (176, 120, 92, 255),
+        "MÓVEIS")
+    vx, vy, vw, vh = x0 + 18, ytop + 16, CEL - 112, 166
+    vitrine(vx, vy, vw, vh)
+    d.rectangle([vx + 4, vy + vh - 34, vx + vw - 4, vy + vh - 4],
+                fill=(226, 196, 160, 255))  # piso da vitrine
+    # sofa coral pintado
+    sx, sy = vx + 26, vy + vh - 96
+    rr(sx, sy, sx + 150, sy + 62, 12, CORAL, MARROM, 3)
+    rr(sx - 8, sy + 22, sx + 26, sy + 72, 10, SALMAO, MARROM, 3)
+    rr(sx + 124, sy + 22, sx + 158, sy + 72, 10, SALMAO,
+       MARROM, 3)
+    rr(sx + 18, sy + 34, sx + 70, sy + 66, 8, MANTEIGA,
+       MARROM, 2)
+    rr(sx + 78, sy + 34, sx + 132, sy + 66, 8, MENTA,
+       MARROM, 2)
+    # mesa + luminaria
+    mx = vx + 168
+    d.ellipse([mx, vy + vh - 78, mx + 76, vy + vh - 56],
+              fill=(196, 150, 110, 255), outline=MARROM, width=3)
+    d.rectangle([mx + 34, vy + vh - 60, mx + 42, vy + vh - 30],
+                fill=MARROM)
+    d.polygon([(mx + 58, vy + 30), (mx + 84, vy + 30),
+               (mx + 78, vy + 58), (mx + 64, vy + 58)],
+              fill=MANTEIGA, outline=MARROM)
+    d.line([mx + 71, vy + 58, mx + 71, vy + vh - 66],
+           fill=MARROM, width=4)
+    brilho_vidro(vx, vy, vw, vh)
+    # porta na lateral da vitrine (estreita, pintada)
+    porta(x1 - 52, ybase, 40, 108, (150, 104, 78, 255))
+
+
+# ---------- C1.8 roupas: manequins pintados + toldo -----------
+def roupas():
+    ox, oy = REGIOES["roupas"]
+    x0, x1, ytop, ybase = base_fachada(
+        ox, oy, (250, 228, 232, 255), (196, 130, 170, 255),
+        "ROUPAS")
+    # toldo listrado pintado sobre a vitrine (relevo 3D tambem)
+    for i in range(10):
+        tx = x0 + 16 + i * 27
+        cor_t = CORAL if i % 2 == 0 else CREME
+        d.rectangle([tx, ytop + 8, tx + 27, ytop + 30],
+                    fill=cor_t)
+        d.pieslice([tx, ytop + 16, tx + 27, ytop + 44], 0, 180,
+                   fill=cor_t, outline=MARROM)
+    vx, vy, vw, vh = x0 + 22, ytop + 40, 196, 140
+    vitrine(vx, vy, vw, vh)
+    vestidos = [(238, 96, 120, 255), (96, 170, 220, 255),
+                (250, 196, 64, 255)]
+    for i, cor in enumerate(vestidos):
+        mx = vx + 38 + i * 62
+        d.ellipse([mx - 11, vy + 14, mx + 11, vy + 36],
+                  fill=(246, 214, 188, 255), outline=MARROM,
+                  width=2)
+        d.polygon([(mx - 10, vy + 38), (mx + 10, vy + 38),
+                   (mx + 24, vy + 104), (mx - 24, vy + 104)],
+                   fill=cor, outline=MARROM)
+        d.line([mx, vy + 104, mx, vy + vh - 10], fill=MARROM,
+               width=4)
+        d.line([mx - 14, vy + vh - 10, mx + 14, vy + vh - 10],
+               fill=MARROM, width=4)
+    brilho_vidro(vx, vy, vw, vh)
+    porta(x1 - 76, ybase, 56, 132, (170, 110, 150, 255))
+    janela(x1 - 80, ytop + 40, 64, 56)
+
+
+# ---------- detalhes: arvore (esq) + poste (dir) --------------
+def detalhes():
+    ox, oy = REGIOES["detalhes"]
+    # arvore impostor (alpha 0 em volta)
+    ax = ox + 86
+    base = oy + CEL
+    d.rectangle([ax - 7, base - 96, ax + 7, base],
+                fill=(140, 96, 70, 255))
+    for (dx, dy, r) in [(0, -196, 74), (-54, -150, 52),
+                        (54, -150, 52), (0, -132, 60)]:
+        d.ellipse([ax + dx - r, base + dy - r, ax + dx + r,
+                   base + dy + r], fill=VERDE)
+    for _ in range(22):
+        fx = ax + random.randint(-72, 72)
+        fy = base - random.randint(120, 250)
+        d.ellipse([fx, fy, fx + 9, fy + 9], fill=ROSA)
+    # poste com luminaria (alpha 191 acende a noite)
+    px = ox + 256
+    d.rectangle([px - 5, base - 262, px + 5, base],
+                fill=(110, 100, 100, 255))
+    d.rectangle([px - 5, base - 270, px + 58, base - 260],
+                fill=(110, 100, 100, 255))
+    d.ellipse([px + 38, base - 266, px + 76, base - 238],
+              fill=(255, 226, 150, 191), outline=MARROM, width=3)
+
+
+# ---------- piso: calcada pintada (tile p/ A/B C5.2) ----------
+def piso():
+    ox, oy = REGIOES["piso"]
+    d.rectangle([ox, oy, ox + CEL, oy + CEL],
+                fill=(224, 212, 194, 255))
+    for i in range(4):
+        for j in range(4):
+            tom = random.choice([(228, 216, 198, 255),
+                                 (218, 206, 188, 255),
+                                 (232, 220, 202, 255)])
+            d.rectangle([ox + i * 86 + 3, oy + j * 86 + 3,
+                         ox + (i + 1) * 86 - 3,
+                         oy + (j + 1) * 86 - 3], fill=tom)
+    for _ in range(240):
+        sx = ox + random.randint(2, CEL - 4)
+        sy = oy + random.randint(2, CEL - 4)
+        d.rectangle([sx, sy, sx + 3, sy + 3],
+                    fill=(196, 184, 166, 255))
+
+
+delegacia()
+bombeiros()
+farmacia()
+correios()
+loterica()
+moveis()
+roupas()
+detalhes()
+piso()
+
+# Quantiza alpha: so 0 (ceu), 191 (acesa) ou 255. Borda
+# antialiasada viraria brilho noturno no shader sem isso.
+px = img.load()
+for yy in range(H):
+    for xx in range(W):
+        r, g, b, a = px[xx, yy]
+        if a in (0, 191, 255):
+            continue
+        if 150 <= a <= 225:
+            px[xx, yy] = (r, g, b, 191)
+        elif a < 128:
+            px[xx, yy] = (0, 0, 0, 0)
+        else:
+            px[xx, yy] = (r, g, b, 255)
+
+saida = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                     "centro-comercial-atlas.png")
+img.save(saida)
+print("atlas salvo", saida, img.size, REGIOES)

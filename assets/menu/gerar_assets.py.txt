@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""Assets 2D leves do menu: fundos estaticos (fotos do proprio
+jogo, redimensionadas) + titulo inflado desenhado por codigo
+(mesmas cores/xadrez do letreiro 3D, contorno escuro e brilho
+roxo neon atras). Roda uma vez; o jogo so carrega os arquivos."""
+import math, os
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+PROJ = os.path.expanduser("~/workspace/godot/mainha-simulator")
+FOTOS = os.path.expanduser("~/workspace/your_files/mainha-lista2-fotos")
+SAIDA = os.path.join(PROJ, "assets/menu")
+os.makedirs(SAIDA, exist_ok=True)
+
+# --- fundos: 1280x720 JPEG (a foto ja e do jogo; menu nao
+# renderiza o apartamento). Leve: ~100-180 KB cada.
+# sala/cozinha: recorte 16:9 do canto superior esquerdo p/
+# tirar o HUD da foto (celular a direita, legenda embaixo)
+for origem, destino, recorte in [
+    ("03-exterior-condominio-dia.png", "fundo_exterior.jpg", None),
+    ("01-sala.png", "fundo_sala.jpg", (0, 0, 960, 540)),
+    ("02-cozinha.png", "fundo_cozinha.jpg", (0, 0, 960, 540)),
+    ("04-exterior-condominio-noite.png", "fundo_noite.jpg", None),
+]:
+    img = Image.open(os.path.join(FOTOS, origem)).convert("RGB")
+    if recorte:
+        img = img.crop(recorte)
+    img = img.resize((1280, 720), Image.LANCZOS)
+    img.save(os.path.join(SAIDA, destino), quality=82, optimize=True)
+    print(destino, os.path.getsize(os.path.join(SAIDA, destino)))
+
+# --- titulo inflado 2D ---
+FONTE = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+CONTORNO = (43, 18, 38, 255)      # marrom/roxo bem escuro (preto da identidade)
+NEON = (168, 60, 255)             # roxo neon do brilho atras
+
+def mascara_letra(letra, tamanho):
+    fonte = ImageFont.truetype(FONTE, tamanho)
+    tmp = Image.new("L", (tamanho * 2, tamanho * 2), 0)
+    d = ImageDraw.Draw(tmp)
+    caixa = d.textbbox((0, 0), letra, font=fonte, stroke_width=tamanho // 18)
+    d.text((-caixa[0] + 8, -caixa[1] + 8), letra, font=fonte,
+           fill=255, stroke_width=tamanho // 18, stroke_fill=255)
+    tmp = tmp.crop((0, 0, caixa[2] - caixa[0] + 16, caixa[3] - caixa[1] + 16))
+    # infla: dilata + suaviza = letra balao
+    inflada = tmp.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3))
+    return inflada
+
+def letra_colorida(letra, tamanho, cor, xadrez=None):
+    masc = mascara_letra(letra, tamanho)
+    w, h = masc.size
+    corpo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    # gradiente vertical: luz em cima, cor no meio, sombra embaixo
+    grad = Image.new("RGB", (1, h))
+    for y in range(h):
+        t = y / max(h - 1, 1)
+        if t < 0.45:
+            k = t / 0.45
+            c = tuple(int(255 * (1 - k) + cor[i] * k) if i == 0 else
+                      int(min(255, cor[i] + 90) * (1 - k) + cor[i] * k)
+                      for i in range(3))
+        else:
+            k = (t - 0.45) / 0.55
+            c = tuple(int(cor[i] * (1 - 0.38 * k)) for i in range(3))
+        grad.putpixel((0, y), c)
+    corpo.paste(grad.resize((w, h)), (0, 0))
+    if xadrez:  # xadrez do I e do H do letreiro original
+        px = corpo.load()
+        passo = max(14, tamanho // 9)
+        for y in range(h):
+            for x in range(w):
+                if (x // passo + y // passo) % 2 == 0:
+                    r, g, b, a = px[x, y]
+                    px[x, y] = (min(255, int(r * .55 + xadrez[0] * .45)),
+                                min(255, int(g * .55 + xadrez[1] * .45)),
+                                min(255, int(b * .55 + xadrez[2] * .45)), a)
+    corpo.putalpha(masc)
+    # brilho de balao: elipse branca suave no topo, recortada
+    brilho = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    bd = ImageDraw.Draw(brilho)
+    bd.ellipse([w * .14, h * .04, w * .62, h * .34], fill=(255, 255, 255, 105))
+    brilho = brilho.filter(ImageFilter.GaussianBlur(9))
+    brilho.putalpha(Image.composite(brilho.split()[3],
+                                    Image.new("L", (w, h), 0), masc))
+    corpo.alpha_composite(brilho)
+    # contorno escuro grosso atras do corpo
+    cont = Image.new("RGBA", (w + 36, h + 36), (0, 0, 0, 0))
+    silhueta = masc.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(2))
+    camada = Image.new("RGBA", (w, h), CONTORNO)
+    camada.putalpha(silhueta)
+    cont.alpha_composite(camada, (18, 18))
+    cont.alpha_composite(corpo, (18, 18))
+    return cont
+
+def linha(texto, tamanho, cores, xadrez_idx):
+    pecas = []
+    for i, letra in enumerate(texto):
+        peca = letra_colorida(letra, tamanho, cores[i % len(cores)],
+                              (255, 244, 214) if i in xadrez_idx else None)
+        angulo = [-2.5, 2.0, -1.5, 2.5, -2.0, 1.5, -2.0, 2.0, -1.5][i % 9]
+        peca = peca.rotate(angulo, expand=True, resample=Image.BICUBIC)
+        pecas.append(peca)
+    # avanco pela largura real de cada letra (o fixo abria
+    # buraco apos o I: "MAI NHA"); leve sobreposicao = balao
+    xs, x = [], 0
+    for peca in pecas:
+        xs.append(x)
+        x += int(peca.width * 0.86)
+    largura = xs[-1] + pecas[-1].width
+    altura = max(p.height for p in pecas) + 30
+    tela = Image.new("RGBA", (largura, altura), (0, 0, 0, 0))
+    for i, peca in enumerate(pecas):
+        sobe = int(14 * math.sin(i * 1.15))
+        tela.alpha_composite(peca, (xs[i], 15 + sobe))
+    return tela
+
+def coracao(tamanho, cor):
+    img = Image.new("RGBA", (tamanho, tamanho), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    s = tamanho
+    d.ellipse([0, s * .12, s * .52, s * .58], fill=cor + (255,))
+    d.ellipse([s * .48, s * .12, s, s * .58], fill=cor + (255,))
+    d.polygon([(s * .04, s * .42), (s * .96, s * .42), (s * .5, s * .98)],
+              fill=cor + (255,))
+    return img
+
+def estrela(tamanho, cor):
+    img = Image.new("RGBA", (tamanho, tamanho), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = tamanho / 2
+    pontos = []
+    for i in range(8):
+        r = c if i % 2 == 0 else c * 0.32
+        a = math.pi / 4 * i - math.pi / 2
+        pontos.append((c + r * math.cos(a), c + r * math.sin(a)))
+    d.polygon(pontos, fill=cor + (255,))
+    return img
+
+
+def casinha(s=170):
+    img=Image.new("RGBA",(s,s),(0,0,0,0)); d=ImageDraw.Draw(img)
+    d.rounded_rectangle([s*.18,s*.38,s*.82,s*.92],s*.08,fill=(250,232,200,255),outline=CONTORNO,width=7)
+    d.polygon([(s*.06,s*.42),(s*.5,s*.06),(s*.94,s*.42)],fill=(176,124,235,255),outline=CONTORNO,width=7)
+    d.rectangle([s*.70,s*.12,s*.82,s*.34],fill=(248,156,74,255),outline=CONTORNO,width=6)
+    d.ellipse([s*.36,s*.52,s*.64,s*.80],fill=(255,255,255,255),outline=CONTORNO,width=6)
+    d.ellipse([s*.45,s*.61,s*.55,s*.71],fill=(43,18,38,255))
+    return img
+def xicara(s=170):
+    img=Image.new("RGBA",(s,s),(0,0,0,0)); d=ImageDraw.Draw(img)
+    for dx in (.38,.58):
+        d.arc([s*(dx-.09),s*.02,s*(dx+.09),s*.30],200,340,fill=(255,255,255,220),width=8)
+    d.rounded_rectangle([s*.14,s*.34,s*.74,s*.86],s*.10,fill=(247,120,165,255),outline=CONTORNO,width=7)
+    d.arc([s*.62,s*.42,s*.96,s*.78],-80,80,fill=CONTORNO,width=12)
+    d.ellipse([s*.34,s*.52,s*.54,s*.72],fill=(255,244,214,255))
+    d.ellipse([s*.41,s*.59,s*.47,s*.65],fill=(248,156,74,255))
+    return img
+def vassoura(s=240):
+    img=Image.new("RGBA",(s//2,s),(0,0,0,0)); d=ImageDraw.Draw(img)
+    d.line([(s*.30,s*.04),(s*.22,s*.62)],fill=(196,120,60,255),width=14)
+    d.polygon([(s*.22,s*.58),(s*.02,s*.98),(s*.44,s*.98)],fill=(250,205,80,255),outline=CONTORNO,width=6)
+    d.rectangle([s*.10,s*.60,s*.36,s*.72],fill=(94,205,183,255),outline=CONTORNO,width=5)
+    return img.rotate(14,expand=True,resample=Image.BICUBIC)
+def ramo(s=260):
+    img=Image.new("RGBA",(s//2,s),(0,0,0,0)); d=ImageDraw.Draw(img)
+    d.line([(s*.24,s*.98),(s*.26,s*.08)],fill=(70,150,90,255),width=7)
+    for i,(x,y,c) in enumerate([(.10,.18,(248,168,196)),(.36,.34,(176,124,235)),(.10,.52,(247,120,165)),(.36,.68,(250,205,80))]):
+        for a in range(5):
+            ang=a*1.256; px=s*x+math.cos(ang)*s*.07; py=s*y+math.sin(ang)*s*.07
+            d.ellipse([px-s*.055,py-s*.055,px+s*.055,py+s*.055],fill=c+(255,),outline=CONTORNO,width=3)
+        d.ellipse([s*x-s*.04,s*y-s*.04,s*x+s*.04,s*y+s*.04],fill=(255,244,214,255))
+        d.ellipse([s*.24,s*(y+.10),s*.44,s*(y+.20)],fill=(94,205,150,255),outline=CONTORNO,width=3)
+    return img
+
+# cores do letreiro 3D (foto 05-menu): rosa, laranja, amarelo
+# xadrez, verde-agua, rosa xadrez, roxo
+mainha = linha("MAINHA", 300,
+               [(247, 120, 165), (248, 156, 74), (250, 205, 80),
+                (94, 205, 183), (248, 168, 196), (176, 124, 235)],
+               {2, 4})
+simulador = linha("SIMULATOR", 168,
+                  [(247, 120, 165), (94, 205, 183), (250, 205, 80),
+                   (248, 156, 74), (176, 124, 235), (94, 205, 183),
+                   (247, 120, 165), (248, 156, 74), (250, 205, 80)],
+                  set())
+
+L, A = 1760, 830
+titulo = Image.new("RGBA", (L, A), (0, 0, 0, 0))
+titulo.alpha_composite(mainha, ((L - mainha.width) // 2, 76))
+titulo.alpha_composite(simulador, ((L - simulador.width) // 2,
+                                   A - simulador.height - 2))
+# ornamentos do letreiro: coracoes e estrelas
+for img, pos in [
+    (coracao(80, (247, 120, 165)), (L // 2 + 130, 30)),
+    (coracao(58, (248, 156, 74)), (L - 240, 60)),
+    (estrela(66, (250, 205, 80)), (120, 70)),
+    (estrela(50, (250, 205, 80)), (L - 170, 300)),
+    (coracao(52, (176, 124, 235)), (150, 330)),
+    (estrela(44, (255, 244, 214)), (L // 2 + 330, 120)),
+    (casinha(170), (L // 2 - 85, 0)),
+    (xicara(160), (L - 470, 0)),
+    (vassoura(300), (30, 330)),
+    (ramo(340), (0, 90)),
+    (ramo(340).transpose(Image.FLIP_LEFT_RIGHT), (L - 170, 90)),
+]:
+    titulo.alpha_composite(img, pos)
+
+# brilho roxo neon atras de tudo + sombra preta deslocada
+alfa = titulo.split()[3]
+neon = Image.new("RGBA", (L, A), NEON + (255,))
+neon.putalpha(alfa.filter(ImageFilter.GaussianBlur(26)).point(lambda v: int(v * .8)))
+sombra = Image.new("RGBA", (L, A), (10, 4, 18, 255))
+sombra.putalpha(alfa.filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * .55)))
+final = Image.new("RGBA", (L, A), (0, 0, 0, 0))
+final.alpha_composite(neon)
+final.alpha_composite(sombra, (0, 14))
+final.alpha_composite(titulo)
+final = final.resize((1408, 664), Image.LANCZOS)
+# 256 cores: 570 KB -> ~95 KB, sem perda visivel no gradiente
+final = final.quantize(colors=256, method=Image.FASTOCTREE)
+final.save(os.path.join(SAIDA, "titulo.png"), optimize=True)
+print("titulo.png", final.size,
+      os.path.getsize(os.path.join(SAIDA, "titulo.png")))

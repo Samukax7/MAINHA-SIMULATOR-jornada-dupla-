@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Atlas pintado do fundo/cara do Mercadao 2 Irmaos (Agente A,
+sequencia 28, 2026-12-27). Um PNG 1024x1024, regioes nomeadas
+em REGIOES (mercado_fundo.gd usa os mesmos numeros).
+Estilo: pastel coral/manteiga/marrom-salmao, anime suave;
+referencia do Lukas = conteudo/organizacao, nao estilo.
+Alpha: ceu da rua = 0 (ceu do motor aparece); janela acesa
+da rua = 191 (shader exterior acende a noite pelo alpha);
+resto opaco. Sem textura por horario: tinta e uniform.
+Uso: python3 gerar_mercado_fundo.py.txt
+"""
+import random
+from PIL import Image, ImageDraw, ImageFont
+
+random.seed(28)
+W = H = 1024
+img = Image.new("RGBA", (W, H), (255, 243, 224, 255))
+d = ImageDraw.Draw(img, "RGBA")
+
+REGIOES = {
+    "rua": (0, 0, 1024, 300),
+    "gondola": (0, 300, 512, 256),
+    "parede": (512, 300, 512, 256),
+    "hortifruti": (0, 556, 400, 240),
+    "chiller": (400, 556, 400, 240),
+    "cartaz": (800, 556, 224, 240),
+    "impulso": (0, 796, 400, 180),
+    "faixa": (400, 796, 624, 180),
+}
+
+CORAL = (242, 120, 92, 255)
+VERMELHO = (228, 87, 77, 255)
+MANTEIGA = (247, 215, 116, 255)
+CREME = (255, 243, 224, 255)
+MARROM = (122, 74, 58, 255)
+SALMAO = (242, 164, 136, 255)
+MENTA = (154, 209, 184, 255)
+AZUL = (168, 204, 232, 255)
+VERDE = (127, 191, 142, 255)
+ROSA = (246, 183, 196, 255)
+LILAS = (196, 181, 232, 255)
+BRANCO = (255, 252, 245, 255)
+
+FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+FR = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+
+
+def fonte(tam, bold=True):
+    return ImageFont.truetype(FB if bold else FR, tam)
+
+
+def texto_centro(cx, cy, s, tam, cor=MARROM, bold=True):
+    f = fonte(tam, bold)
+    bb = d.textbbox((0, 0), s, font=f)
+    d.text((cx - (bb[2] - bb[0]) / 2 - bb[0],
+            cy - (bb[3] - bb[1]) / 2 - bb[1]), s, font=f, fill=cor)
+
+
+def rr(x0, y0, x1, y1, r, fill, outline=None, width=2):
+    r = max(0, min(r, (x1 - x0) / 2 - 1, (y1 - y0) / 2 - 1))
+    d.rounded_rectangle([x0, y0, x1, y1], r, fill=fill,
+                        outline=outline, width=width)
+
+
+# ---------- pecas de produto pintado ----------
+CORES_PROD = [(238, 96, 72, 255), (246, 196, 64, 255),
+              (92, 190, 140, 255), (96, 160, 226, 255),
+              (240, 130, 160, 255), (156, 130, 220, 255),
+              (244, 140, 96, 255), (250, 170, 70, 255),
+              (120, 204, 110, 255), (226, 76, 76, 255)]
+
+
+def pacote(x, y, w, h, cor):
+    rr(x, y, x + w, y + h, 5, cor, MARROM, 2)
+    rr(x + 3, y + h * 0.30, x + w - 3, y + h * 0.62, 4, BRANCO)
+    d.ellipse([x + w * 0.32, y + h * 0.36, x + w * 0.68,
+               y + h * 0.56], fill=cor)
+
+
+def garrafa(x, y, w, h, cor):
+    d.rectangle([x + w * 0.38, y, x + w * 0.62, y + h * 0.16],
+                fill=MARROM)
+    rr(x + w * 0.18, y + h * 0.14, x + w * 0.82, y + h, 6,
+       cor, MARROM, 2)
+    d.rectangle([x + w * 0.24, y + h * 0.48, x + w * 0.76,
+                 y + h * 0.74], fill=BRANCO)
+
+
+def lata(x, y, w, h, cor):
+    rr(x, y, x + w, y + h, 4, cor, MARROM, 2)
+    d.rectangle([x + 2, y + h * 0.34, x + w - 2, y + h * 0.62],
+                fill=BRANCO)
+
+
+def etiqueta(x, y, preco):
+    rr(x, y, x + 62, y + 20, 4, MANTEIGA, MARROM, 2)
+    texto_centro(x + 31, y + 11, preco, 14, (180, 40, 30, 255))
+
+
+PRECOS = ["R$ 4,99", "R$ 0,99", "R$ 6,99", "R$ 19,99",
+          "R$ 7,99", "R$ 5,49", "R$ 9,99", "R$ 3,99",
+          "R$ 8,99", "R$ 6,49", "R$ 14,99", "R$ 5,99"]
+
+
+def prateleiras(rx, ry, rw, rh, linhas, fundo, precos=True,
+                garrafas=False):
+    """Parede/gondola cheia: fundo, prateleiras, produtos,
+    etiqueta de preco na borda de cada prateleira."""
+    d.rectangle([rx, ry, rx + rw, ry + rh], fill=fundo)
+    alt = rh / linhas
+    for i in range(linhas):
+        y0 = ry + i * alt
+        # produtos da linha
+        x = rx + 8
+        while x < rx + rw - 34:
+            w = random.choice([50, 58, 66, 74])
+            h = alt - 28
+            cor = random.choice(CORES_PROD)
+            tipo = random.random()
+            if garrafas or tipo < 0.30:
+                garrafa(x, y0 + alt - 26 - h, w, h, cor)
+            elif tipo < 0.55:
+                lata(x, y0 + alt - 26 - h * 0.8, w * 0.8,
+                     h * 0.8, cor)
+            else:
+                pacote(x, y0 + alt - 26 - h, w, h, cor)
+            x += w + random.choice([2, 3, 5])
+        # tabua da prateleira + borda com precos
+        d.rectangle([rx, y0 + alt - 26, rx + rw, y0 + alt - 18],
+                    fill=(196, 150, 120, 255))
+        d.rectangle([rx, y0 + alt - 18, rx + rw, y0 + alt],
+                    fill=(240, 228, 205, 255))
+        if precos:
+            px = rx + 14
+            k = i * 3
+            while px < rx + rw - 70:
+                etiqueta(px, y0 + alt - 21,
+                         PRECOS[k % len(PRECOS)])
+                px += random.choice([150, 175, 200])
+                k += 1
+
+
+# ---------- rua: casinhas, poste, arvore, calcada ----------
+def rua():
+    rx, ry, rw, rh = REGIOES["rua"]
+    # ceu transparente (motor) ate a linha dos telhados
+    d.rectangle([rx, ry, rx + rw, ry + rh], fill=(0, 0, 0, 0))
+    cores_casa = [(252, 224, 190, 255), (246, 200, 180, 255),
+                  (214, 232, 210, 255), (252, 236, 200, 255),
+                  (238, 214, 226, 255), (210, 226, 240, 255)]
+    telhados = [(196, 110, 84, 255), (176, 96, 78, 255),
+                (150, 110, 96, 255)]
+    base = ry + 252
+    x = rx - 30
+    i = 0
+    while x < rx + rw + 30:
+        w = random.choice([150, 180, 210, 170])
+        h = random.choice([120, 145, 165, 135])
+        cor = cores_casa[i % len(cores_casa)]
+        d.rectangle([x, base - h, x + w, base], fill=cor)
+        # telhado
+        d.polygon([(x - 8, base - h), (x + w / 2, base - h - 42),
+                   (x + w + 8, base - h)],
+                  fill=telhados[i % len(telhados)])
+        # porta + janelas (alpha 191 = acende a noite)
+        rr(x + w * 0.42, base - 62, x + w * 0.58, base, 6,
+           MARROM)
+        for jx in (x + w * 0.12, x + w * 0.70):
+            for jy in (base - h + 26, base - 108):
+                if jy > base - h + 14:
+                    d.rectangle([jx, jy, jx + 34, jy + 42],
+                                fill=(255, 214, 130, 191),
+                                outline=MARROM, width=3)
+                    d.line([jx + 17, jy, jx + 17, jy + 42],
+                           fill=MARROM, width=2)
+        x += w + 6
+        i += 1
+    # arvores impostor entre casas
+    for ax in (rx + 150, rx + 520, rx + 880):
+        d.rectangle([ax - 6, base - 70, ax + 6, base],
+                    fill=(140, 96, 70, 255))
+        for (ox, oy, r) in [(0, -118, 52), (-38, -88, 38),
+                            (38, -88, 38), (0, -80, 44)]:
+            d.ellipse([ax + ox - r, base + oy - r,
+                       ax + ox + r, base + oy + r], fill=VERDE)
+        for _ in range(14):
+            fx = ax + random.randint(-52, 52)
+            fy = base - random.randint(70, 160)
+            d.ellipse([fx, fy, fx + 7, fy + 7], fill=ROSA)
+    # postes com luminaria (alpha 191 acende)
+    for px in (rx + 330, rx + 700):
+        d.rectangle([px - 4, base - 190, px + 4, base],
+                    fill=(110, 100, 100, 255))
+        d.rectangle([px - 4, base - 196, px + 44, base - 188],
+                    fill=(110, 100, 100, 255))
+        d.ellipse([px + 30, base - 192, px + 56, base - 172],
+                  fill=(255, 226, 150, 191), outline=MARROM,
+                  width=2)
+    # muro baixo + calcada + rua
+    d.rectangle([rx, base, rx + rw, base + 14],
+                fill=(226, 204, 182, 255))
+    d.rectangle([rx, base + 14, rx + rw, ry + rh],
+                fill=(214, 208, 198, 255))
+    for gx in range(rx, rx + rw, 86):
+        d.line([gx, base + 14, gx - 12, ry + rh],
+               fill=(188, 180, 168, 255), width=3)
+
+
+# ---------- hortifruti ----------
+def hortifruti():
+    rx, ry, rw, rh = REGIOES["hortifruti"]
+    d.rectangle([rx, ry, rx + rw, ry + rh],
+                fill=(250, 238, 214, 255))
+    texto_centro(rx + rw / 2, ry + 26, "HORTIFRÚTI", 34,
+                 (46, 130, 70, 255))
+    frutas = [((232, 84, 70, 255), "maçã"),
+              ((250, 160, 60, 255), "laranja"),
+              ((250, 220, 90, 255), "banana"),
+              ((120, 200, 110, 255), "alface"),
+              ((200, 90, 130, 255), "uva"),
+              ((240, 110, 90, 255), "tomate")]
+    cw, chh = rw / 3, (rh - 58) / 2
+    for i, (cor, _n) in enumerate(frutas):
+        cx = rx + (i % 3) * cw
+        cy = ry + 52 + (i // 3) * chh
+        # caixa de feira
+        d.polygon([(cx + 10, cy + chh - 34), (cx + cw - 10,
+                   cy + chh - 34), (cx + cw - 20, cy + chh - 4),
+                   (cx + 20, cy + chh - 4)],
+                  fill=(176, 128, 88, 255), outline=MARROM)
+        for _ in range(16):
+            fx = cx + random.randint(16, int(cw) - 34)
+            fy = cy + random.randint(2, int(chh) - 52)
+            r = random.randint(11, 16)
+            d.ellipse([fx, fy, fx + r * 2, fy + r * 2], fill=cor,
+                      outline=MARROM, width=2)
+            d.ellipse([fx + 5, fy + 4, fx + 12, fy + 10],
+                      fill=(255, 255, 255, 160))
+        etiqueta(cx + cw / 2 - 31, cy + chh - 30,
+                 PRECOS[(i + 5) % len(PRECOS)])
+
+
+# ---------- chiller de bebidas ----------
+def chiller():
+    rx, ry, rw, rh = REGIOES["chiller"]
+    d.rectangle([rx, ry, rx + rw, ry + rh],
+                fill=(214, 234, 242, 255))
+    d.rectangle([rx, ry, rx + rw, ry + 40], fill=VERMELHO)
+    texto_centro(rx + rw / 2, ry + 21, "BEBIDAS GELADAS", 26,
+                 BRANCO)
+    prateleiras(rx + 6, ry + 44, rw - 12, rh - 50, 2,
+                (226, 242, 248, 255), garrafas=True)
+    # molduras das portas do chiller
+    for mx in (rx + rw / 3, rx + 2 * rw / 3):
+        d.rectangle([mx - 5, ry + 40, mx + 5, ry + rh],
+                    fill=(90, 100, 110, 255))
+    d.rectangle([rx, ry + rh - 8, rx + rw, ry + rh],
+                fill=(90, 100, 110, 255))
+
+
+# ---------- cartaz de oferta ----------
+def cartaz():
+    rx, ry, rw, rh = REGIOES["cartaz"]
+    d.rectangle([rx, ry, rx + rw, ry + rh], fill=VERMELHO)
+    # explosao manteiga
+    cx, cy = rx + rw / 2, ry + rh / 2
+    import math
+    pts = []
+    for k in range(24):
+        ang = k * math.pi / 12
+        r = 96 if k % 2 == 0 else 66
+        pts.append((cx + r * math.cos(ang) * 1.05,
+                    cy + r * math.sin(ang) * 1.12))
+    d.polygon(pts, fill=MANTEIGA)
+    texto_centro(cx, cy - 44, "OFERTA", 33, VERMELHO)
+    texto_centro(cx, cy - 4, "DA SEMANA", 25, MARROM)
+    texto_centro(cx, cy + 40, "R$ 4,99", 32,
+                 (180, 40, 30, 255))
+
+
+# ---------- impulso do caixa ----------
+def impulso():
+    rx, ry, rw, rh = REGIOES["impulso"]
+    d.rectangle([rx, ry, rx + rw, ry + rh], fill=CORAL)
+    texto_centro(rx + rw / 2, ry + 24, "QUALIDADE E ECONOMIA",
+                 24, BRANCO)
+    prateleiras(rx + 8, ry + 44, rw - 16, rh - 52, 2,
+                (252, 226, 200, 255))
+
+
+# ---------- faixa de fundo (setores + ofertas) ----------
+def faixa():
+    rx, ry, rw, rh = REGIOES["faixa"]
+    d.rectangle([rx, ry, rx + rw, ry + rh], fill=CREME)
+    d.rectangle([rx, ry, rx + rw, ry + 16], fill=VERMELHO)
+    d.rectangle([rx, ry + rh - 16, rx + rw, ry + rh],
+                fill=MANTEIGA)
+    setores = ["BEBIDAS", "MERCEARIA", "HIGIENE"]
+    for i, s in enumerate(setores):
+        cx = rx + rw * (i + 0.5) / 3
+        rr(cx - 98, ry + 34, cx + 98, ry + 84, 10, VERMELHO)
+        texto_centro(cx, ry + 60, s, 27, BRANCO)
+    texto_centro(rx + rw / 2, ry + 124,
+                 "OFERTAS IMPERDÍVEIS!", 34, VERMELHO)
+    for px in (rx + 60, rx + rw - 122):
+        etiqueta(px, ry + 104, PRECOS[0])
+
+
+rua()
+prateleiras(*REGIOES["gondola"], 3, (252, 240, 220, 255))
+# ponta da gondola pintada na propria frente: faixa coral topo
+gx, gy, gw, _gh = REGIOES["gondola"]
+d.rectangle([gx, gy, gx + gw, gy + 10], fill=CORAL)
+prateleiras(*REGIOES["parede"], 4, (248, 236, 216, 255))
+hortifruti()
+chiller()
+cartaz()
+impulso()
+faixa()
+
+img.save("mercado-fundo-atlas.png")
+print("atlas salvo", img.size, REGIOES)
