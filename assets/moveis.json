@@ -1,0 +1,559 @@
+{
+ "pecas": [
+  {
+   "id": "sofa",
+   "nome": "Sofá",
+   "arquivo": "moveis/sofa.glb",
+   "centro": [
+    1.458,
+    1.527,
+    0.0
+   ],
+   "tamanho": [
+    1.095,
+    2.425,
+    0.863
+   ],
+   "colisao": [
+    0.98,
+    2.3,
+    0.9
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "poltrona",
+   "nome": "Poltrona",
+   "arquivo": "moveis/poltrona.glb",
+   "centro": [
+    1.248,
+    3.06,
+    0.0
+   ],
+   "tamanho": [
+    1.072,
+    1.083,
+    0.889
+   ],
+   "colisao": [
+    0.95,
+    0.95,
+    0.9
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "mesa_centro",
+   "nome": "Mesa de centro",
+   "arquivo": "moveis/mesa_centro.glb",
+   "centro": [
+    2.66,
+    1.55,
+    0.0
+   ],
+   "tamanho": [
+    0.62,
+    1.47,
+    0.742
+   ],
+   "colisao": [
+    0.56,
+    1.41,
+    0.742
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "mesa_jantar",
+   "nome": "Mesa de jantar",
+   "arquivo": "moveis/mesa_jantar.glb",
+   "centro": [
+    2.1,
+    4.37,
+    0.0
+   ],
+   "tamanho": [
+    1.5,
+    0.92,
+    1.11
+   ],
+   "colisao": [
+    1.44,
+    0.86,
+    1.11
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "cadeira_jantar_1",
+   "nome": "Cadeira de jantar",
+   "arquivo": "moveis/cadeira_jantar_1.glb",
+   "centro": [
+    1.72,
+    3.65,
+    0.0
+   ],
+   "tamanho": [
+    0.44,
+    0.46,
+    0.995
+   ],
+   "colisao": [
+    0.44,
+    0.46,
+    1.0
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "cadeira_jantar_2",
+   "nome": "Cadeira de jantar",
+   "arquivo": "moveis/cadeira_jantar_2.glb",
+   "centro": [
+    2.48,
+    3.65,
+    0.0
+   ],
+   "tamanho": [
+    0.44,
+    0.46,
+    0.995
+   ],
+   "colisao": [
+    0.44,
+    0.46,
+    1.0
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "cadeira_jantar_3",
+   "nome": "Cadeira de jantar",
+   "arquivo": "moveis/cadeira_jantar_3.glb",
+   "centro": [
+    1.72,
+    5.09,
+    0.0
+   ],
+   "tamanho": [
+    0.44,
+    0.46,
+    0.995
+   ],
+   "colisao": [
+    0.44,
+    0.46,
+    1.0
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "cadeira_jantar_4",
+   "nome": "Cadeira de jantar",
+   "arquivo": "moveis/cadeira_jantar_4.glb",
+   "centro": [
+    2.48,
+    5.09,
+    0.0
+   ],
+   "tamanho": [
+    0.44,
+    0.46,
+    0.995
+   ],
+   "colisao": [
+    0.44,
+    0.46,
+    1.0
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "banqueta_1",
+   "nome": "Banqueta da ilha",
+   "arquivo": "moveis/banqueta_1.glb",
+   "centro": [
+    4.15,
+    4.05,
+    0.0
+   ],
+   "tamanho": [
+    0.38,
+    0.38,
+    0.748
+   ],
+   "colisao": [
+    0.38,
+    0.38,
+    0.78
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "banqueta_2",
+   "nome": "Banqueta da ilha",
+   "arquivo": "moveis/banqueta_2.glb",
+   "centro": [
+    4.15,
+    4.55,
+    0.0
+   ],
+   "tamanho": [
+    0.38,
+    0.38,
+    0.748
+   ],
+   "colisao": [
+    0.38,
+    0.38,
+    0.78
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "banqueta_3",
+   "nome": "Banqueta da ilha",
+   "arquivo": "moveis/banqueta_3.glb",
+   "centro": [
+    4.15,
+    5.05,
+    0.0
+   ],
+   "tamanho": [
+    0.38,
+    0.38,
+    0.748
+   ],
+   "colisao": [
+    0.38,
+    0.38,
+    0.78
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "planta_1",
+   "nome": "Planta",
+   "arquivo": "moveis/planta_1.glb",
+   "centro": [
+    3.918,
+    2.702,
+    0.0
+   ],
+   "tamanho": [
+    0.698,
+    0.837,
+    1.364
+   ],
+   "colisao": [
+    0.46,
+    0.46,
+    1.1
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "planta_2",
+   "nome": "Planta",
+   "arquivo": "moveis/planta_2.glb",
+   "centro": [
+    0.409,
+    5.561,
+    0.0
+   ],
+   "tamanho": [
+    0.935,
+    1.167,
+    1.77
+   ],
+   "colisao": [
+    0.46,
+    0.46,
+    1.1
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "luminaria_chao",
+   "nome": "Luminária de chão",
+   "arquivo": "moveis/luminaria_chao.glb",
+   "centro": [
+    0.773,
+    3.13,
+    0.0
+   ],
+   "tamanho": [
+    1.166,
+    0.32,
+    1.935
+   ],
+   "colisao": [
+    0.36,
+    0.36,
+    1.9
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "estante",
+   "nome": "Estante de livros",
+   "arquivo": "moveis/estante.glb",
+   "centro": [
+    0.2,
+    4.331,
+    0.0
+   ],
+   "tamanho": [
+    0.36,
+    0.998,
+    2.33
+   ],
+   "colisao": [
+    0.3,
+    0.938,
+    2.33
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "geladeira",
+   "nome": "Geladeira",
+   "arquivo": "moveis/geladeira.glb",
+   "centro": [
+    3.85,
+    5.562,
+    0.0
+   ],
+   "tamanho": [
+    0.85,
+    0.755,
+    1.9
+   ],
+   "colisao": [
+    0.82,
+    0.7,
+    1.9
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "microondas",
+   "nome": "Micro-ondas",
+   "arquivo": "moveis/microondas.glb",
+   "centro": [
+    3.05,
+    5.61,
+    0.96
+   ],
+   "tamanho": [
+    0.55,
+    0.4,
+    0.32
+   ],
+   "colisao": [
+    0.54,
+    0.4,
+    0.32
+   ],
+   "pesada": false,
+   "apoio": true
+  },
+  {
+   "id": "rack_tv",
+   "nome": "Rack com TV",
+   "arquivo": "moveis/rack_tv.glb",
+   "centro": [
+    4.163,
+    1.25,
+    0.0
+   ],
+   "tamanho": [
+    0.524,
+    2.1,
+    1.63
+   ],
+   "colisao": [
+    0.464,
+    2.04,
+    1.63
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "cama_casal",
+   "nome": "Cama de casal",
+   "arquivo": "moveis/cama_casal.glb",
+   "centro": [
+    7.65,
+    4.97,
+    0.105
+   ],
+   "tamanho": [
+    1.44,
+    1.86,
+    1.195
+   ],
+   "colisao": [
+    1.39,
+    1.81,
+    1.195
+   ],
+   "pesada": true,
+   "apoio": false,
+   "escala": [
+    0.9,
+    0.86,
+    1.0
+   ]
+  },
+  {
+   "id": "mesa_cabeceira_1",
+   "nome": "Mesa de cabeceira",
+   "arquivo": "moveis/mesa_cabeceira_1.glb",
+   "centro": [
+    6.68,
+    5.68,
+    0.025
+   ],
+   "tamanho": [
+    0.45,
+    0.4,
+    0.925
+   ],
+   "colisao": [
+    0.39,
+    0.34,
+    0.925
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "mesa_cabeceira_2",
+   "nome": "Mesa de cabeceira",
+   "arquivo": "moveis/mesa_cabeceira_2.glb",
+   "centro": [
+    8.65,
+    5.68,
+    0.025
+   ],
+   "tamanho": [
+    0.45,
+    0.4,
+    0.925
+   ],
+   "colisao": [
+    0.39,
+    0.34,
+    0.925
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "cama_solteiro",
+   "nome": "Cama de solteiro",
+   "arquivo": "moveis/cama_solteiro.glb",
+   "centro": [
+    8.795,
+    1.15,
+    0.105
+   ],
+   "tamanho": [
+    2.06,
+    1.05,
+    1.195
+   ],
+   "colisao": [
+    2.0,
+    0.99,
+    1.195
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "escrivaninha",
+   "nome": "Escrivaninha",
+   "arquivo": "moveis/escrivaninha.glb",
+   "centro": [
+    8.55,
+    0.42,
+    0.0
+   ],
+   "tamanho": [
+    1.5,
+    0.55,
+    1.26
+   ],
+   "colisao": [
+    1.44,
+    0.49,
+    1.26
+   ],
+   "pesada": true,
+   "apoio": false
+  },
+  {
+   "id": "cadeira_escritorio",
+   "nome": "Cadeira do escritório",
+   "arquivo": "moveis/cadeira_escritorio.glb",
+   "centro": [
+    8.55,
+    1.052,
+    0.0
+   ],
+   "tamanho": [
+    0.44,
+    0.445,
+    1.09
+   ],
+   "colisao": [
+    0.38,
+    0.385,
+    1.09
+   ],
+   "pesada": false,
+   "apoio": false
+  },
+  {
+   "id": "planta_q2",
+   "nome": "Plantinha do escritório",
+   "arquivo": "moveis/planta_q2.glb",
+   "centro": [
+    7.85,
+    0.35,
+    0.0
+   ],
+   "tamanho": [
+    0.62,
+    0.493,
+    1.06
+   ],
+   "colisao": [
+    0.4,
+    0.4,
+    0.8
+   ],
+   "pesada": false,
+   "apoio": false
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""PBRs manuais do centro comercial (Lista 6 C5.2, Agente A,
+2026-12-29). Escolhidos a mao no ambientCG (CC0 1.0, sem
+credito obrigatorio; registrado aqui mesmo assim):
+- PavingStones070 (calcada, tile 1,15 m)
+  https://ambientcg.com/a/PavingStones070
+- Asphalt020S (rua/asfalto liso, tile 1,85 m)
+  https://ambientcg.com/a/Asphalt020S
+- Concrete034 (meio-fio/concreto liso, tile 1,1x0,55 m)
+  https://ambientcg.com/a/Concrete034
+Download 1K JPG um por vez FORA do projeto (/tmp/pbr_l6/):
+  https://ambientcg.com/get?file=<ID>_1K-JPG.zip
+Processo: base reduzida p/ 256 e tingida na paleta do projeto
+(detalhe de luminancia mantido, cor puxada pro pastel — foto
+crua nao entra); ORM 256 (R=AO, G=roughness, B=0 metal).
+Normal nao entra: a 256 e na distancia da rua nao le (peso).
+Uso: python3 gerar_pbr_centro.py.txt [/tmp/pbr_l6]
+"""
+import os
+import sys
+from PIL import Image
+
+ORIGEM = sys.argv[1] if len(sys.argv) > 1 else "/tmp/pbr_l6"
+SAIDA = os.path.dirname(os.path.abspath(__file__))
+# id -> (nome_saida, cor_alvo_paleta)
+ITENS = {
+    "PavingStones070": ("calcada", (224, 212, 194)),
+    "Asphalt020S": ("asfalto", (150, 152, 160)),
+    "Concrete034": ("concreto", (202, 192, 176)),
+}
+
+
+def tingir(img, alvo):
+    """Mantem o detalhe (luminancia suavizada) e puxa a cor
+    pra paleta pastel do projeto."""
+    img = img.convert("RGB").resize((256, 256), Image.LANCZOS)
+    px = img.load()
+    lums = [sum(px[x, y]) / 3.0 for y in range(256)
+            for x in range(256)]
+    media = sum(lums) / len(lums)
+    out = Image.new("RGB", (256, 256))
+    po = out.load()
+    for y in range(256):
+        for x in range(256):
+            r, g, b = px[x, y]
+            lum = (r + g + b) / 3.0
+            # contraste suavizado (estilo pintado, nao foto crua)
+            fator = 0.78 + 0.22 * (lum / media if media else 1.0)
+            # 65% cor da paleta, 35% cor original dessaturada
+            po[x, y] = tuple(
+                max(0, min(255, int(
+                    (alvo[i] * 0.65 + lum * 0.35) * fator)))
+                for i in range(3))
+    return out
+
+
+for id_, (nome, alvo) in ITENS.items():
+    pasta = os.path.join(ORIGEM, id_)
+    cor = Image.open(os.path.join(
+        pasta, f"{id_}_1K-JPG_Color.jpg"))
+    base = tingir(cor, alvo)
+    base.save(os.path.join(SAIDA, f"{nome}_base_256.png"))
+    caminho_ao = os.path.join(
+        pasta, f"{id_}_1K-JPG_AmbientOcclusion.jpg")
+    # Concrete034 nao traz AO: R=255 (sem oclusao)
+    ao = Image.open(caminho_ao).convert("L").resize(
+        (256, 256), Image.LANCZOS) if os.path.exists(
+        caminho_ao) else Image.new("L", (256, 256), 255)
+    rough = Image.open(os.path.join(
+        pasta, f"{id_}_1K-JPG_Roughness.jpg")) \
+        .convert("L").resize((256, 256), Image.LANCZOS)
+    orm = Image.merge("RGB", (ao, rough,
+                              Image.new("L", (256, 256), 0)))
+    orm.save(os.path.join(SAIDA, f"{nome}_orm_256.png"))
+    print(nome, "base+orm 256 ok (origem", id_, "CC0)")
