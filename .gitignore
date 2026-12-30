@@ -1,0 +1,7 @@
+# Godot
+.godot/
+build/
+screenshots/
+*.zip
+# export web local (publicado via GitHub Actions/Pages)
+builds/

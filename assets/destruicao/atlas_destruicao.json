@@ -1,0 +1,43 @@
+{
+  "tarefa": "T3.6",
+  "atlas_destruicao": {
+    "arquivo": "atlas_destruicao.png",
+    "px": [
+      1024,
+      1024
+    ],
+    "celula_px": 256,
+    "colunas_superficies": [
+      "parede",
+      "piso",
+      "movel",
+      "porta"
+    ],
+    "linhas_faixas": [
+      "gasto",
+      "sujo",
+      "quebrado",
+      "maximo"
+    ],
+    "intensidade": [
+      0.42,
+      0.62,
+      0.82,
+      1.0
+    ],
+    "maximo": "prisao 100% futura (T5.6); rotina teto 0,72"
+  },
+  "atlas_revelacao": {
+    "arquivo": "atlas_revelacao.png",
+    "px": [
+      512,
+      256
+    ],
+    "celula_px": 256,
+    "celulas": [
+      "mae",
+      "crianca"
+    ],
+    "nota": "placeholder tecido/pele cansada, sem personagem"
+  }
+}

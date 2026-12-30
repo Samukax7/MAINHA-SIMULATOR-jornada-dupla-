@@ -1,0 +1,246 @@
+{
+  "personagem": "filho anime novo (MAINHA SIMULATOR) - rosto textura",
+  "celula_px": 256,
+  "colunas": 10,
+  "linhas": 1,
+  "uv_scale_godot": [
+    0.1,
+    1
+  ],
+  "mapeamento": {
+    "phi_max_rad": 0.95,
+    "y_min_local": 1.36,
+    "y_altura_local": 0.46,
+    "marcos_y_local": {
+      "olho_centro": 1.575,
+      "sobrancelha": 1.655,
+      "boca": 1.465,
+      "blush": 1.52
+    },
+    "formula": "u=((atan2(x,z)/0.95+1)/2)/colunas; v=(y-1.36)/0.46 (coords locais do FBX)"
+  },
+  "uso_godot": "material Rosto_Textura duplicado por instancia; uv ja assado na 1a celula, uv1_offset.x=coluna/10",
+  "expressoes": {
+    "neutra": {
+      "coluna": 0,
+      "uv_offset": [
+        0.0,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 0,
+        "sobrancelha_y": 0,
+        "olho_abertura": 1.0,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": 0.25,
+        "boca_abertura": 0.0,
+        "blush": 0.45,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.0
+      }
+    },
+    "feliz": {
+      "coluna": 1,
+      "uv_offset": [
+        0.1,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 0,
+        "sobrancelha_y": -6,
+        "olho_abertura": 0.72,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": 1.0,
+        "boca_abertura": 0.35,
+        "blush": 0.8,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.25
+      }
+    },
+    "rindo": {
+      "coluna": 2,
+      "uv_offset": [
+        0.2,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 0,
+        "sobrancelha_y": -9,
+        "olho_abertura": 0.05,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": 1.0,
+        "boca_abertura": 0.85,
+        "blush": 0.95,
+        "palpebra_peso": 0.0,
+        "olho_arco": 1.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.45
+      }
+    },
+    "chorando": {
+      "coluna": 3,
+      "uv_offset": [
+        0.3,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 17,
+        "sobrancelha_y": -3,
+        "olho_abertura": 0.85,
+        "iris_raio": 0.9,
+        "olhar_x": 0,
+        "olhar_y": 5,
+        "boca_curva": -1.0,
+        "boca_abertura": 0.55,
+        "blush": 0.5,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 1.0,
+        "boca_largura": 1.15
+      }
+    },
+    "manhoso": {
+      "coluna": 4,
+      "uv_offset": [
+        0.4,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 15,
+        "sobrancelha_y": -7,
+        "olho_abertura": 1.0,
+        "iris_raio": 1.14,
+        "olhar_x": 0,
+        "olhar_y": -7,
+        "boca_curva": -0.4,
+        "boca_abertura": 0.16,
+        "blush": 0.65,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.0
+      }
+    },
+    "sonolento": {
+      "coluna": 5,
+      "uv_offset": [
+        0.5,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 0,
+        "sobrancelha_y": 5,
+        "olho_abertura": 0.32,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": -0.1,
+        "boca_abertura": 0.32,
+        "blush": 0.3,
+        "palpebra_peso": 0.95,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.0
+      }
+    },
+    "surpreso": {
+      "coluna": 6,
+      "uv_offset": [
+        0.6,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 0,
+        "sobrancelha_y": -15,
+        "olho_abertura": 1.0,
+        "iris_raio": 0.7,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": 0.0,
+        "boca_abertura": 0.72,
+        "blush": 0.4,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 0.8
+      }
+    },
+    "bravo": {
+      "coluna": 7,
+      "uv_offset": [
+        0.7,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": -23,
+        "sobrancelha_y": 12,
+        "olho_abertura": 0.72,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": -0.95,
+        "boca_abertura": 0.5,
+        "blush": 0.75,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.1
+      }
+    },
+    "aliviado": {
+      "coluna": 8,
+      "uv_offset": [
+        0.8,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 4,
+        "sobrancelha_y": 0,
+        "olho_abertura": 0.5,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": 0.85,
+        "boca_abertura": 0.15,
+        "blush": 0.6,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.1
+      }
+    },
+    "piscando": {
+      "coluna": 9,
+      "uv_offset": [
+        0.9,
+        0
+      ],
+      "parametros": {
+        "sobrancelha_interna": 0,
+        "sobrancelha_y": 0,
+        "olho_abertura": 0.04,
+        "iris_raio": 1.0,
+        "olhar_x": 0,
+        "olhar_y": 0,
+        "boca_curva": 0.3,
+        "boca_abertura": 0.0,
+        "blush": 0.45,
+        "palpebra_peso": 0.0,
+        "olho_arco": 0.0,
+        "lagrima": 0.0,
+        "boca_largura": 1.0
+      }
+    }
+  },
+  "nota_fase_f": "celula 512->256 na Fase F (Lista 2): UV normalizado, offset nao muda; VRAM /4"
+}

@@ -1,0 +1,955 @@
+#!/usr/bin/env python3
+# P1.3/P1.4 MAINHA SIMULATOR - backdrop definitivo do exterior
+# inteiro (B aprovado pelo Lukas no P1.2, espalhado pras 4
+# direcoes). Pintura procedural com Pillow, sem creditos.
+# Saidas nesta pasta:
+#   backdrop_atlas.png  2048x2048 (medio/skyline das 4
+#     direcoes, fachadas do bloco, copa, canteiro, casca,
+#     nuvem sprite, placas pintadas, janelas acesas p/ UV2)
+#   backdrop_chao.png   1408x968 (chao plano unico 32x22 m:
+#     area comum, caminho, gramas, calcadas, rua sul)
+# Regioes impressas no fim (REGIAO ...) e espelhadas em
+# backdrop_prototipo.gd. Quantizacao 256 cores no save:
+# disco ~0,38 MB total (teto 1,5 MB). A textura separada de
+# janelas do P1.2 aposentou: camada da noite mora no atlas.
+# Uso: python3 gerar_backdrop.py.txt
+import math
+import os
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+rng = random.Random(20261227)  # deterministico (A/B estavel)
+JANELAS_PINTADAS = [0]  # janela() conta todas (suite)
+
+
+def cor(c, a=255):
+    return (int(c[0]), int(c[1]), int(c[2]), a)
+
+
+def mistura(c1, c2, t):
+    return tuple(c1[i] + (c2[i] - c1[i]) * t for i in range(3))
+
+
+def escala(c, f):
+    return tuple(max(0, min(255, v * f)) for v in c)
+
+
+PASTEIS = [(244, 219, 189), (239, 198, 184), (208, 225, 206),
+           (199, 216, 234), (241, 225, 166), (225, 203, 224),
+           (235, 207, 175), (212, 230, 224)]
+TELHA = (176, 118, 98)   # um passo menos saturada
+VIDRO = (112, 140, 166)  # idem
+VERDES = [(46, 96, 54), (62, 120, 62), (80, 142, 72),
+          (104, 164, 88), (128, 186, 104), (36, 78, 44)]
+
+
+def gradiente_v(img, caixa, c_topo, c_base):
+    x0, y0, x1, y1 = [int(v) for v in caixa]
+    d = ImageDraw.Draw(img, "RGBA")
+    alt = max(1, y1 - y0)
+    for y in range(y0, y1):
+        d.line([(x0, y), (x1, y)],
+               fill=cor(mistura(c_topo, c_base, (y - y0) / alt)))
+
+
+def speckle(d, caixa, n, cores, rmin=1, rmax=3, alpha=70):
+    x0, y0, x1, y1 = caixa
+    for _ in range(n):
+        x = rng.uniform(x0, x1)
+        y = rng.uniform(y0, y1)
+        r = rng.uniform(rmin, rmax)
+        # opaco de proposito: ImageDraw RGBA SUBSTITUI o pixel
+        # (nao compoe); alpha aqui virava ponto branco no jogo.
+        # As cores chamadas ja sao proximas do fundo.
+        d.ellipse([x - r, y - r, x + r, y + r],
+                  fill=cor(rng.choice(cores)))
+
+
+def janela(d, x, y, w, h, acesas, registrar=True):
+    JANELAS_PINTADAS[0] += 1
+    # moldura clara, vidro com gradiente e reflexo diagonal,
+    # cortina em algumas, peitoril com sombra
+    d.rectangle([x - 3, y - 3, x + w + 3, y + h + 3],
+                fill=cor((248, 244, 236)))
+    tom = rng.uniform(-14, 18)
+    vidro_topo = escala(VIDRO, 1.0 + tom / 160.0)
+    vidro_base = escala(VIDRO, 0.72 + tom / 200.0)
+    for i in range(int(h)):
+        d.line([(x, y + i), (x + w, y + i)],
+               fill=cor(mistura(vidro_topo, vidro_base, i / h)))
+    d.polygon([(x + w * 0.12, y + h), (x + w * 0.48, y),
+               (x + w * 0.72, y), (x + w * 0.36, y + h)],
+              fill=cor(mistura(VIDRO, (255, 255, 255), 0.38)))
+    if rng.random() < 0.38:  # cortina
+        cw = w * rng.uniform(0.3, 0.55)
+        lado = rng.random() < 0.5
+        cx0 = x if lado else x + w - cw
+        d.rectangle([cx0, y, cx0 + cw, y + h],
+                    fill=cor(rng.choice([(250, 238, 220),
+                                         (244, 205, 205),
+                                         (205, 228, 215)])))
+    d.line([(x + w / 2, y), (x + w / 2, y + h)],
+           fill=cor((248, 244, 236)), width=3)
+    d.rectangle([x - 5, y + h + 3, x + w + 5, y + h + 8],
+                fill=cor((210, 200, 186)))
+    d.rectangle([x - 5, y + h + 8, x + w + 5, y + h + 15],
+                fill=cor(mistura((210, 200, 186), (70, 55, 45),
+                                 0.32)))
+    if registrar and rng.random() < 0.42:
+        acesas.append((x, y, w, h))
+
+
+def ac_unidade(d, x, y, s=1.0):
+    w, h = 34 * s, 26 * s
+    d.rectangle([x, y, x + w, y + h], fill=cor((238, 238, 234)))
+    d.rectangle([x, y, x + w, y + 5 * s],
+                fill=cor((214, 214, 208)))
+    for i in range(4):
+        ly = y + (8 + i * 4.5) * s
+        d.line([(x + 4 * s, ly), (x + w - 4 * s, ly)],
+               fill=cor((165, 168, 166)), width=max(1, int(2 * s)))
+    d.rectangle([x + 3 * s, y + h, x + w - 3 * s, y + h + 7 * s],
+                fill=cor((168, 158, 144)))
+
+
+def varanda(d, x, y, w, faixa):
+    # sombra assada, laje, guarda-corpo com barras (escala da
+    # janela maior: w~94)
+    d.rectangle([x - 5, y + 61, x + w + 5, y + 69],
+                fill=cor((172, 160, 146)))
+    d.rectangle([x - 5, y + 42, x + w + 5, y + 54],
+                fill=cor((199, 194, 184)))
+    d.rectangle([x - 5, y + 54, x + w + 5, y + 61],
+                fill=cor((160, 152, 140)))
+    d.rectangle([x, y, x + w, y + 8], fill=cor(faixa))
+    for bx in range(int(x) + 5, int(x + w), 15):
+        d.line([(bx, y + 8), (bx, y + 42)],
+               fill=cor(escala(faixa, 0.8)), width=3)
+
+
+def caixa_dagua(d, x, y, s=1.0):
+    w, h = 52 * s, 42 * s
+    d.rectangle([x, y, x + w, y + h], fill=cor((102, 144, 196)))
+    d.rectangle([x, y, x + w * 0.3, y + h],
+                fill=cor((130, 168, 214)))
+    d.polygon([(x - 2 * s, y), (x + w / 2, y - 18 * s),
+               (x + w + 2 * s, y)], fill=cor(TELHA))
+    for i in range(3):
+        ly = y + (10 + i * 12) * s
+        d.line([(x, ly), (x + w, ly)],
+               fill=cor((82, 118, 168)), width=max(1, int(3 * s)))
+
+
+def antena(d, x, y, alt):
+    # sempre sobre telhado da fileira da frente, traco grosso o
+    # bastante p/ nao virar tracinhos soltos a distancia
+    d.rectangle([x - 7, y - 4, x + 7, y + 2],
+                fill=cor((96, 96, 102)))
+    d.line([(x, y), (x, y - alt)], fill=cor((78, 80, 88)), width=5)
+    for i, frac in enumerate([0.55, 0.75, 0.92]):
+        ly = y - alt * frac
+        meia = 21 - i * 5
+        d.line([(x - meia, ly), (x + meia, ly)],
+               fill=cor((78, 80, 88)), width=4)
+    d.ellipse([x - 4, y - alt - 7, x + 4, y - alt + 1],
+              fill=cor((214, 84, 72)))
+
+
+def varal(d, x, y, w):
+    d.line([(x, y), (x + w, y + 6)], fill=cor((110, 110, 115)),
+           width=2)
+    cores = [(246, 196, 206), (150, 214, 228), (250, 240, 226),
+             (186, 156, 224), (192, 228, 212)]
+    for i in range(5):
+        cx = x + 8 + i * (w - 16) / 5
+        cw = (w - 16) / 5 - 7
+        ch = rng.uniform(26, 40)
+        d.rectangle([cx, y + 3, cx + cw, y + 3 + ch],
+                    fill=cor(cores[i % len(cores)]))
+        d.rectangle([cx, y + 3, cx + cw * 0.35, y + 3 + ch],
+                    fill=cor(mistura(cores[i % len(cores)],
+                                     (255, 255, 255), 0.28)))
+
+
+def predio(img, x, base, w, h, cor_base, acesas, detalhe=1.0,
+           faixa=None, andares=3, props=True):
+    d = ImageDraw.Draw(img, "RGBA")
+    topo = base - h
+    gradiente_v(img, (x, topo, x + w, base),
+                escala(cor_base, 1.04), escala(cor_base, 0.90))
+    d = ImageDraw.Draw(img, "RGBA")
+    # volume falso suave: luz na esquerda, sombra na direita
+    # (faixas estreitas, nunca uma "lateral" que leia fatia)
+    d.rectangle([x, topo, x + w * 0.045, base],
+                fill=cor(mistura(cor_base, (255, 255, 255), 0.13)))
+    for i, t in enumerate((0.07, 0.13, 0.20)):
+        d.rectangle([x + w * (0.90 + i * 0.033), topo, x + w, base],
+                    fill=cor(mistura(cor_base, (60, 45, 60), t)))
+    speckle(d, (x, topo, x + w, base), int(150 * detalhe),
+            [escala(cor_base, 0.94), escala(cor_base, 1.04)],
+            1, 2.4, 34)
+    # telhado CONTIDO no corpo e colado na fachada (sobrepoe o
+    # topo, sem vao de ceu e sem sobrar p/ fora das laterais)
+    telha = escala(TELHA, rng.uniform(0.94, 1.03))
+    d.rectangle([x + 2, topo - 16, x + w - 2, topo + 10],
+                fill=cor(telha))
+    d.rectangle([x + 2, topo - 16, x + w - 2, topo - 10],
+                fill=cor(escala(telha, 1.10)))
+    d.rectangle([x + 2, topo + 5, x + w - 2, topo + 10],
+                fill=cor(escala(telha, 0.78)))
+    d.rectangle([x, topo + 10, x + w, topo + 24],
+                fill=cor(mistura(cor_base, (70, 55, 45), 0.24)))
+    d.rectangle([x, topo + 24, x + w, topo + 34],
+                fill=cor(mistura(cor_base, (70, 55, 45), 0.11)))
+    # contorno lateral discreto: separa do ceu/fileira de tras
+    for lx in (x + 1, x + w - 2):
+        d.line([(lx, topo - 14), (lx, base)],
+               fill=cor(escala(cor_base, 0.76)), width=3)
+    if faixa is None:
+        faixa = rng.choice([(196, 128, 114), (132, 164, 188),
+                            (148, 182, 150), (208, 176, 124)])
+    # janela ~35% maior que a rodada anterior (58x84), casando
+    # com a escala das janelas do Bloco A
+    passo = (h - 96) / andares
+    cols = max(2, int(w // 132))
+    for a in range(andares):
+        fy = topo + 44 + a * passo
+        if a < andares - 1:  # faixa colorida entre andares
+            d.rectangle([x, fy + 102, x + w, fy + 114],
+                        fill=cor(faixa))
+        for c in range(cols):
+            jx = x + (c + 0.5) * w / cols - 29
+            janela(d, jx, fy, 58, 84, acesas,
+                   registrar=detalhe > 0.6)
+            r = rng.random()
+            if detalhe > 0.6 and r < 0.30:
+                varanda(d, jx - 18, fy + 50, 94, faixa)
+            elif detalhe > 0.6 and r < 0.56 \
+                    and jx + 108 < x + w - 6:
+                ac_unidade(d, jx + 66, fy + 52, 1.15)
+    # rodape escuro + AO da base
+    d.rectangle([x, base - 26, x + w, base],
+                fill=cor(escala(cor_base, 0.66)))
+    for i in range(40):
+        d.line([(x, base - i), (x + w, base - i)],
+               fill=cor(mistura(escala(cor_base, 0.80), (50, 42, 38),
+                                0.26 * (1 - i / 40))))
+    # topo: so na fileira da frente (props=False atras: caixa/
+    # antena de tras eram fatiadas pela fileira da frente)
+    if props:
+        if rng.random() < 0.75:
+            caixa_dagua(d, x + w * rng.uniform(0.14, 0.48),
+                        topo - 58)
+        if rng.random() < 0.8:
+            antena(d, x + w * rng.uniform(0.64, 0.82), topo - 14,
+                   rng.uniform(56, 80))
+        if detalhe > 0.6 and rng.random() < 0.4:
+            varal(d, x + w * 0.18,
+                  topo + h * rng.uniform(0.3, 0.5),
+                  min(170, w * 0.5))
+
+
+def copa_arvore(d, cx, cy, r, semente=0):
+    # Silhueta solida em lobos (SEM buracos de alpha: circulo
+    # perfeito lia bolha/queijo e virava ponto branco a noite),
+    # topo em domo p/ o plano de perfil nao espetar, miolo de
+    # aglomerados pequenos cruzando as faixas de luz (sem banda
+    # chapada) e sem pontinho claro solto (lia sujeira/neve).
+    d.ellipse([cx - r, cy - r * 0.78, cx + r, cy + r * 0.78],
+              fill=cor(VERDES[1]))
+    for i in range(26):
+        ang = i / 26 * math.tau + rng.uniform(-0.08, 0.08)
+        lx = cx + math.cos(ang) * r * 0.82
+        ly = cy + math.sin(ang) * r * 0.62
+        lr = r * rng.uniform(0.20, 0.32)
+        if math.sin(ang) < -0.4:  # domo: lobo do topo menor
+            lr *= 0.78
+        luz = 0.5 - (ly - cy) / (1.6 * r) - (lx - cx) / (3.4 * r)
+        idx = max(0, min(4, int(luz * 5 + rng.uniform(-0.5, 0.5))))
+        d.ellipse([lx - lr, ly - lr * 0.85, lx + lr, ly + lr * 0.85],
+                  fill=cor(VERDES[idx]))
+    for i in range(380):  # aglomerados de folha no miolo
+        ang = rng.uniform(0, math.tau)
+        dist = math.sqrt(rng.random()) * 0.94
+        x = cx + math.cos(ang) * dist * r
+        y = cy + math.sin(ang) * dist * r * 0.74
+        cr = r * rng.uniform(0.05, 0.11)
+        luz = 0.5 - (y - cy) / (1.55 * r) - (x - cx) / (3.2 * r) \
+            + rng.uniform(-0.20, 0.20)
+        idx = max(0, min(4, int(luz * 5)))
+        d.ellipse([x - cr, y - cr * 0.8, x + cr, y + cr * 0.8],
+                  fill=cor(VERDES[idx]))
+    for i in range(22):  # bolsos de sombra (baixo/direita)
+        x = cx + rng.uniform(-0.55, 0.85) * r
+        y = cy + rng.uniform(-0.1, 0.62) * r
+        cr = r * rng.uniform(0.06, 0.12)
+        d.ellipse([x - cr, y - cr * 0.8, x + cr, y + cr * 0.8],
+                  fill=cor(mistura(VERDES[2], VERDES[5], 0.40)))
+    for i in range(130):  # toques de folha, opacos e pequenos
+        ang = rng.uniform(0, math.tau)
+        dist = math.sqrt(rng.random()) * 0.92
+        x = cx + math.cos(ang) * dist * r
+        y = cy + math.sin(ang) * dist * r * 0.76
+        cr = r * rng.uniform(0.018, 0.036)
+        d.ellipse([x - cr, y - cr * 0.75, x + cr, y + cr * 0.75],
+                  fill=cor(VERDES[rng.choice([1, 2, 2, 3])]))
+    for i in range(44):  # brilho so no topo-esquerda
+        x = cx + rng.uniform(-0.68, 0.20) * r
+        y = cy + rng.uniform(-0.58, -0.05) * r
+        cr = r * rng.uniform(0.03, 0.06)
+        d.ellipse([x - cr, y - cr * 0.75, x + cr, y + cr * 0.75],
+                  fill=cor(mistura(VERDES[3], VERDES[4], 0.7)))
+
+
+def backdrop_medio(semente=20261227, saida=(2048, 448),
+                   jan_saida=(512, 128)):
+    # P1.3: mesmo desenho do P1.2, semente/tamanho por direcao
+    # (oeste mantem 2048 de largura, a vista aprovada; sul/
+    # norte/leste menores no atlas unico repackado)
+    rng.seed(semente)
+    # 2x de 2048x608; plano de 49 x 14,5 m (42 px/m na escala 1x)
+    # Layout em faixas fixas, nenhum predio cortado pela borda
+    # do arco (margem de ceu limpo nas pontas) e nenhum "fatia":
+    # a fileira de tras e CONTINUA (sem vao), entao o vao entre
+    # predios da frente mostra fachada inteira atras, nunca uma
+    # tira estreita pendurada no ceu.
+    W, H = 4096, 1216
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    acesas = []
+    base = H - 26
+    # fileira de tras: 4 andares, lavada de neblina, sem props
+    x = 70
+    for w in (780, 660, 840, 700, 976):
+        h = rng.uniform(700, 840)
+        predio(img, x, base, w, h,
+               mistura(rng.choice(PASTEIS), (198, 216, 234), 0.55),
+               acesas, detalhe=0.45, andares=4, props=False)
+        x += w
+    # (sem veu semitransparente por cima: ele APAGAVA a
+    # fileira de tras e criava o predio-fatia; a lavagem de
+    # neblina ja esta na cor misturada acima)
+    # fileira da frente: vizinhos perto, 3 andares (escala do
+    # Bloco A), vaos mostrando a fileira de tras inteira
+    x = 190
+    for w, h in ((880, 560), (780, 525), (920, 575), (820, 540)):
+        predio(img, x, base, w, h,
+               escala(rng.choice(PASTEIS), 0.96), acesas,
+               detalhe=1.0, andares=3, props=True)
+        x += w + 105
+    d = ImageDraw.Draw(img, "RGBA")
+    # base: calcada, rua e fileira de arvores tampando o pe
+    d.rectangle([0, base - 8, W, base + 10],
+                fill=cor((199, 194, 184)))
+    d.rectangle([0, base + 10, W, H], fill=cor((82, 82, 92)))
+    for fx in range(30, W, 190):
+        d.rectangle([fx, base + 20, fx + 84, base + 27],
+                    fill=cor((242, 224, 140)))
+    tx = 150
+    while tx < W - 120:
+        r = rng.uniform(118, 172)
+        ty = base - r * 0.70
+        d.rectangle([tx - 9, ty, tx + 9, base + 4],
+                    fill=cor((107, 77, 51)))
+        copa_arvore(d, tx, ty - r * 0.30, r)
+        tx += rng.uniform(320, 460)
+    # postes da rua de tras com poca (apagada de dia, tinta a noite)
+    for px in range(420, W - 200, 980):
+        d.rectangle([px - 5, base - 330, px + 5, base],
+                    fill=cor((92, 97, 107)))
+        d.rectangle([px, base - 338, px + 74, base - 326],
+                    fill=cor((92, 97, 107)))
+        d.rectangle([px + 44, base - 326, px + 86, base - 310],
+                    fill=cor((255, 199, 107)))
+    img = img.resize(saida, Image.LANCZOS)
+    # janelas acesas nas mesmas posicoes (escala 1x)
+    jan = Image.new("RGBA", (2048, 608), (0, 0, 0, 0))
+    dj = ImageDraw.Draw(jan, "RGBA")
+    for (x, y, w, h) in acesas:
+        x, y, w, h = x / 2, y / 2, w / 2, h / 2
+        quente = rng.choice([(255, 196, 110), (255, 214, 140),
+                             (255, 178, 92)])
+        for i in range(int(h)):
+            dj.line([(x, y + i), (x + w, y + i)],
+                    fill=cor(mistura(escala(quente, 1.12),
+                                     escala(quente, 0.82), i / h)))
+        dj.rectangle([x + w * 0.18, y + h * 0.55, x + w * 0.5, y + h],
+                     fill=(120, 70, 40, 120))  # silhueta/moveis
+        dj.line([(x + w / 2, y), (x + w / 2, y + h)],
+                fill=cor((90, 60, 40)), width=2)
+    jan = jan.filter(ImageFilter.GaussianBlur(0.7))
+    # camada da noite e brilho difuso: resolucao baixa basta
+    # (UV2 mapeia a regiao inteira; alinhamento igual)
+    jan = jan.resize(jan_saida, Image.LANCZOS)
+    return img, jan
+
+
+def skyline(saida=(2048, 160)):
+    W, H = 4096, 768  # 2x de 2048x384; plano 110 x 20,6 m
+    # Silhueta limpa, um passo mais azulada/escura que o ceu e
+    # sem detalhe: sem antena/caixa (eram fatiadas pelo arco do
+    # medio e pela nuvem) e sem janelinha pontilhada (lia placa
+    # cinza). Nenhum predio cortado pela borda da textura.
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    base = H - 6
+    for fileira, (tinta, alpha, hmin, hmax, x0) in enumerate([
+            ((150, 176, 206), 235, 420, 700, 130),
+            ((124, 154, 190), 255, 300, 560, 70)]):
+        x = x0
+        while x < W - 460:
+            w = min(rng.uniform(430, 720), W - 90 - x)
+            h = rng.uniform(hmin, hmax)
+            d = ImageDraw.Draw(img, "RGBA")
+            tom = escala(tinta, rng.uniform(0.94, 1.06))
+            d.rectangle([x, base - h, x + w, base],
+                        fill=cor(tom, alpha))
+            d.rectangle([x + 2, base - h - 12, x + w - 2, base - h + 4],
+                        fill=cor(escala(tom, 0.90), alpha))
+            x += w + rng.uniform(0, 36)
+    # banda de neblina no pe, com composite de verdade
+    # (horizonte nao flutua no ceu nem apaga a silhueta)
+    veu = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dv = ImageDraw.Draw(veu)
+    for i in range(130):
+        y = base - 130 + i
+        dv.line([(0, y), (W, y)],
+                fill=(190, 210, 228, int(225 * i / 130)))
+    img.alpha_composite(veu)
+    return img.resize(saida, Image.LANCZOS)
+
+
+def copa(saida=(288, 288)):
+    S = 1024  # 2x de 512
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    copa_arvore(d, S / 2, S * 0.45, S * 0.40)
+    # galhos so dentro da copa + toco central descendo ate o
+    # tronco 3D (sem leque de galho-coto sob a copa e sem topo
+    # de tronco cortado a vista: o cilindro entra na folhagem)
+    for dx, dy in ((-0.15, 0.58), (-0.06, 0.52), (0.07, 0.53),
+                   (0.16, 0.59)):
+        d.line([(S / 2, S * 0.80),
+                (S * (0.5 + dx), S * dy)],
+               fill=cor((92, 66, 44)), width=11)
+    d.polygon([(S * 0.484, S * 0.70), (S * 0.516, S * 0.70),
+               (S * 0.510, S * 0.845), (S * 0.490, S * 0.845)],
+              fill=cor((96, 68, 45)))
+    return img.resize(saida, Image.LANCZOS)
+
+
+def canteiro(saida=(640, 160)):
+    W, H = 2048, 512  # 2x de 1024x256
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    # cerca-viva florida com base SOLIDA (sem buraco de alpha no
+    # miolo) e flor em TOUCEIRA agrupada, nao confete espalhado
+    d.rectangle([0, H * 0.20, W, H], fill=cor(VERDES[1]))
+    for i in range(260):
+        x = rng.uniform(0, W)
+        y = rng.uniform(H * 0.14, H * 0.97)
+        r = rng.uniform(34, 88)
+        luz = 1 - y / H
+        idx = max(0, min(4, int(luz * 5 + rng.uniform(-0.7, 0.7))))
+        d.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7],
+                  fill=cor(VERDES[idx]))
+    speckle(d, (0, H * 0.12, W, H), 700, VERDES[:5], 2, 4.5, 48)
+    flores = [(248, 190, 202), (244, 226, 150), (248, 152, 128),
+              (252, 250, 244), (204, 172, 238)]
+    for i in range(30):  # touceiras
+        cx = rng.uniform(50, W - 50)
+        cy = rng.uniform(H * 0.24, H * 0.88)
+        cor_touceira = rng.choice(flores)
+        for j in range(rng.randint(7, 10)):
+            x = cx + rng.uniform(-64, 64)
+            y = cy + rng.uniform(-34, 34)
+            r = rng.uniform(9, 15)
+            c = cor_touceira if rng.random() < 0.8 \
+                else rng.choice(flores)
+            for px, py in [(0, -1), (1, 0), (0, 1), (-1, 0)]:
+                d.ellipse([x + px * r * 0.7 - r * 0.62,
+                           y + py * r * 0.7 - r * 0.62,
+                           x + px * r * 0.7 + r * 0.62,
+                           y + py * r * 0.7 + r * 0.62], fill=cor(c))
+            d.ellipse([x - 3, y - 3, x + 3, y + 3],
+                      fill=cor((240, 180, 60)))
+    # topo irregular: recorte so acima da silhueta, sem furar
+    for i in range(56):
+        x = rng.uniform(0, W)
+        r = rng.uniform(18, 46)
+        d.ellipse([x - r, -r * 1.15, x + r, r * 0.28],
+                  fill=(0, 0, 0, 0))
+    d.rectangle([0, H - 26, W, H], fill=cor(VERDES[5]))
+    return img.resize(saida, Image.LANCZOS)
+
+
+def casca(saida=(128, 256)):
+    W, H = 512, 1024  # 2x de 256x512
+    # listra com metade do contraste (antes lia madeira serrada)
+    img = Image.new("RGBA", (W, H), cor((124, 94, 66)))
+    d = ImageDraw.Draw(img, "RGBA")
+    for i in range(68):
+        x = rng.uniform(0, W)
+        w = rng.uniform(2, 8)
+        c = rng.choice([(84, 60, 40), (106, 80, 56), (92, 66, 46),
+                        (114, 88, 62)])
+        d.line([(x, -10), (x + rng.uniform(-22, 22), H + 10)],
+               fill=cor(mistura((124, 94, 66), c, 0.62)),
+               width=int(w))
+    for i in range(9):  # nos discretos
+        x = rng.uniform(20, W - 20)
+        y = rng.uniform(0, H)
+        d.ellipse([x - 9, y - 14, x + 9, y + 14],
+                  fill=cor(mistura((96, 70, 48), (78, 55, 36),
+                                   0.45)))
+    speckle(d, (0, 0, W, H), 170,
+            [(80, 58, 40), (128, 100, 70)], 1, 2.6, 36)
+    return img.resize(saida, Image.LANCZOS)
+
+
+def chao():
+    # regiao x[-9.7, 0.6] z[-2.3, 6.85] (10,3 x 9,15 m), 2x de
+    # 1152x1024. u=(x+9.7)/10.3, v=(z+2.3)/9.15 (norte no topo)
+    # Contraste subido p/ ler a 3-5 m em angulo rasante: junta
+    # escura e grossa, lajota em dois tons, pedra clara sobre
+    # grama escura no caminho da visita. Sem confete claro e
+    # sem mancha oval de AO (sombra de verdade vem do sol).
+    W, H = 2304, 2048
+    img = Image.new("RGBA", (W, H), cor((198, 186, 164)))
+    d = ImageDraw.Draw(img, "RGBA")
+
+    def px(x, z):
+        return ((x + 9.7) / 10.3 * W, (z + 2.3) / 9.15 * H)
+
+    # piso de lajotas da area comum (z 0..6.6)
+    x0, y0 = px(-9.7, 0.0)
+    x1, y1 = px(-0.1, 6.6)
+    d.rectangle([x0, y0, x1, y1], fill=cor((197, 185, 163)))
+    laj = 0.8 / 10.3 * W  # lajota de 0,8 m
+    for lin, gy in enumerate(range(int(y0), int(y1), int(laj))):
+        for col, gx in enumerate(range(int(x0), int(x1), int(laj))):
+            tom = rng.uniform(-6, 6) + (7 if (lin + col) % 2 else -5)
+            d.rectangle([gx, gy, gx + laj, gy + laj],
+                        fill=cor((199 + tom, 187 + tom, 165 + tom)))
+    for gy in range(int(y0), int(y1) + 1, int(laj)):
+        d.line([(x0, gy), (x1, gy)], fill=cor((116, 104, 86)),
+               width=7)
+        d.line([(x0, gy + 6), (x1, gy + 6)],
+               fill=cor((224, 214, 194)), width=2)
+    for gx in range(int(x0), int(x1) + 1, int(laj)):
+        d.line([(gx, y0), (gx, y1)], fill=cor((116, 104, 86)),
+               width=7)
+        d.line([(gx + 6, y0), (gx + 6, y1)],
+               fill=cor((224, 214, 194)), width=2)
+    speckle(d, (x0, y0, x1, y1), 900,
+            [(186, 174, 152), (212, 200, 178)], 1.0, 2.6, 32)
+    # caminho de pedra portaria -> porta (z=-1.05, largura 1,7):
+    # pedra clara + contorno escuro sobre grama escura = a rota
+    # da visita le de longe e em angulo rasante
+    cx0, cy0 = px(-9.7, -1.9)
+    cx1, cy1 = px(0.2, -0.2)
+    d.rectangle([cx0, cy0, cx1, cy1], fill=cor((92, 138, 78)))
+    speckle(d, (cx0, cy0, cx1, cy1), 500,
+            [(82, 128, 70), (118, 164, 94)], 1.2, 2.8, 44)
+    pedra = 0.74 / 10.3 * W
+    for fila, gy in enumerate((cy0 + 16, (cy0 + cy1) / 2 + 10)):
+        desloc = pedra / 2 if fila else 0
+        for gx in range(int(cx0 - desloc), int(cx1), int(pedra)):
+            tom = int(rng.uniform(-8, 8))
+            d.rounded_rectangle(
+                [gx + 10, gy, gx + pedra - 10,
+                 gy + (cy1 - cy0) / 2 - 26],
+                radius=30,
+                fill=cor((218 + tom, 208 + tom, 186 + tom)),
+                outline=cor((110, 100, 82)), width=7)
+    d.line([(cx0, cy0 + 3), (cx1, cy0 + 3)],
+           fill=cor((104, 94, 76)), width=6)
+    d.line([(cx0, cy1 - 3), (cx1, cy1 - 3)],
+           fill=cor((104, 94, 76)), width=6)
+    # gramas: norte do corredor, leste (frente da casa) e bordas
+    for caixa in [(-9.7, -2.3, 0.6, -1.9), (-0.1, -0.2, 0.6, 6.85),
+                  (-9.7, 6.6, 0.6, 6.85), (-9.7, -0.2, -9.45, 0.0)]:
+        gx0, gy0 = px(caixa[0], caixa[1])
+        gx1, gy1 = px(caixa[2], caixa[3])
+        d.rectangle([gx0, gy0, gx1, gy1], fill=cor((98, 150, 84)))
+        speckle(d, (gx0, gy0, gx1, gy1), 800,
+                [(88, 138, 76), (124, 172, 98), (76, 124, 66)],
+                1.2, 3.0, 46)
+    # folhas caidas em montinhos perto de borda/arvore (nao
+    # confete espalhado) e um ralo
+    for i in range(14):
+        mx = rng.uniform(x0 + 60, x1 - 60)
+        my = rng.choice([rng.uniform(y0 + 30, y0 + 190),
+                         rng.uniform(y1 - 190, y1 - 30),
+                         rng.uniform(y0, y1)])
+        for j in range(11):
+            fx = mx + rng.uniform(-42, 42)
+            fy = my + rng.uniform(-26, 26)
+            r = rng.uniform(3, 6.5)
+            d.ellipse([fx - r, fy - r * 0.7, fx + r, fy + r * 0.7],
+                      fill=cor(rng.choice([(188, 156, 96),
+                                           (166, 128, 84),
+                                           (138, 164, 102)])))
+    rx, ry = px(-6.2, 1.1)
+    d.rectangle([rx - 34, ry - 34, rx + 34, ry + 34],
+                fill=cor((116, 118, 122)),
+                outline=cor((84, 86, 90)), width=4)
+    for i in range(5):
+        d.line([(rx - 26, ry - 24 + i * 12),
+                (rx + 26, ry - 24 + i * 12)],
+               fill=cor((78, 80, 84)), width=6)
+    # AO assado bem leve, so encostado em muro/banco/quadro/
+    # guarita (oval escura no meio lia poca/sujeira na janela)
+    def sombra_suave(cx, cz, rx_m, rz_m, alpha=22):
+        sx, sy = px(cx, cz)
+        rw = rx_m / 10.3 * W
+        rh = rz_m / 9.15 * H
+        camada = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(camada)
+        dc.ellipse([sx - rw, sy - rh, sx + rw, sy + rh],
+                   fill=(52, 44, 36, alpha))
+        img.alpha_composite(camada.filter(
+            ImageFilter.GaussianBlur(34)))
+
+    sombra_suave(-9.55, 3.3, 0.5, 3.6, 30)
+    sombra_suave(-4.9, 6.55, 5.0, 0.45, 30)
+    sombra_suave(-5.2, 3.45, 1.0, 0.45, 20)
+    sombra_suave(-3.4, 4.65, 1.0, 0.45, 20)
+    sombra_suave(-9.3, 3.4, 0.38, 0.9, 20)
+    sombra_suave(-8.9, 0.55, 0.9, 0.9, 20)
+    return img.resize((1152, 1024), Image.LANCZOS)
+
+
+
+# ---------- P1.3: fachadas do bloco, nuvem, placas, chao unico --
+
+def fachada_bloco(saida, jan_saida, fracoes_x, semente,
+                  cor_base=(247, 222, 194), largura_m=10.7):
+    # Fachada dos andares 2-3 do bloco da mae pintada (faixa,
+    # janela c/ cortina/reflexo, sombra de varanda assada, AC,
+    # sujeira/AO). A caixa 3D atras + varandas 3D ficam; o
+    # plano pintado entra 1,5 cm na frente da caixa. Janelas
+    # nas fracoes dos vaos/varandas reais p/ casar o volume.
+    rng.seed(semente)
+    W, H = saida[0] * 2, saida[1] * 2
+    img = Image.new("RGBA", (W, H), cor(cor_base))
+    acesas = []
+    gradiente_v(img, (0, 0, W, H), escala(cor_base, 1.03),
+                escala(cor_base, 0.92))
+    d = ImageDraw.Draw(img, "RGBA")
+    faixa = (199, 115, 102)
+    speckle(d, (0, 0, W, H), 260,
+            [escala(cor_base, 0.95), escala(cor_base, 1.03)],
+            1.2, 3.0, 30)
+    # sombra do telhado no topo + AO na base (sobre o terreo)
+    for i in range(46):
+        d.line([(0, i), (W, i)],
+               fill=cor(mistura(cor_base, (70, 55, 45),
+                                0.30 * (1 - i / 46))))
+        d.line([(0, H - 1 - i), (W, H - 1 - i)],
+               fill=cor(mistura(cor_base, (70, 55, 45),
+                                0.22 * (1 - i / 46))))
+    # 2 andares: janela + faixa embaixo (como o 3D: faixa a
+    # andar-1,05, janela centrada no andar)
+    # janela real 1,0 x 1,25 m na escala da face (5,5 m alt.)
+    jw = 1.0 / largura_m * W
+    jh = 1.25 / 5.5 * H
+    for andar in range(2):
+        cy = H * (0.30 + andar * 0.44)
+        fy = cy + jh * 0.5 + H * 0.045
+        d.rectangle([0, fy, W, fy + H * 0.035], fill=cor(faixa))
+        d.rectangle([0, fy + H * 0.035, W, fy + H * 0.05],
+                    fill=cor(escala(faixa, 0.78)))
+        for frac in fracoes_x:
+            cx = frac * W
+            janela(d, cx - jw / 2, cy - jh / 2, jw, jh, acesas)
+            # sombra assada da laje da varanda 3D (logo abaixo)
+            sy = cy + jh * 0.5 + H * 0.012
+            d.rectangle([cx - jw * 0.85, sy, cx + jw * 0.85,
+                         sy + H * 0.028],
+                        fill=cor(mistura(cor_base, (70, 55, 45),
+                                         0.38)))
+            if rng.random() < 0.45:
+                ac_unidade(d, cx + jw * 0.62, cy + jh * 0.18,
+                           max(0.7, W / 1900.0))
+    img = img.resize(saida, Image.LANCZOS)
+    jan = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dj = ImageDraw.Draw(jan, "RGBA")
+    for (x, y, w, h) in acesas:
+        quente = rng.choice([(255, 196, 110), (255, 214, 140),
+                             (255, 178, 92)])
+        for i in range(int(h)):
+            dj.line([(x, y + i), (x + w, y + i)],
+                    fill=cor(mistura(escala(quente, 1.12),
+                                     escala(quente, 0.82), i / h)))
+        dj.rectangle([x + w * 0.18, y + h * 0.55, x + w * 0.5,
+                      y + h], fill=(120, 70, 40, 120))
+        dj.line([(x + w / 2, y), (x + w / 2, y + h)],
+                fill=cor((90, 60, 40)), width=3)
+    jan = jan.filter(ImageFilter.GaussianBlur(1.2))
+    return img, jan.resize(jan_saida, Image.LANCZOS)
+
+
+def nuvem(saida=(384, 192)):
+    # Sprite billboard macio (substitui as 27 esferas): lobos
+    # irregulares acumulados, base so um tom mais fria por
+    # gradiente vertical no alpha (sem elipse desenhada).
+    rng.seed(777)
+    W, H = saida[0] * 2, saida[1] * 2
+    camada = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(camada)
+    lobos = [(0.24, 0.62, 0.13), (0.36, 0.50, 0.18),
+             (0.50, 0.40, 0.21), (0.64, 0.47, 0.18),
+             (0.77, 0.60, 0.13), (0.43, 0.62, 0.17),
+             (0.60, 0.64, 0.16), (0.52, 0.56, 0.19)]
+    for cx, cy, r in lobos:
+        d.ellipse([(cx - r) * W, (cy - r * 0.72) * H,
+                   (cx + r) * W, (cy + r * 0.72) * H],
+                  fill=(255, 255, 255, 228))
+    camada = camada.filter(ImageFilter.GaussianBlur(13))
+    # tom frio cresce p/ base so onde ja ha nuvem
+    px = camada.load()
+    for yy in range(H):
+        t = max(0.0, (yy / H - 0.45) / 0.55)
+        for xx in range(W):
+            r, g, b, a = px[xx, yy]
+            if a:
+                px[xx, yy] = (int(r - 38 * t), int(g - 26 * t),
+                              int(b - 6 * t), a)
+    return camada.resize(saida, Image.LANCZOS)
+
+def placa(texto, saida):
+    # Placa pintada no atlas (substitui Label3D = 1 draw cada):
+    # fundo claro arredondado + texto marrom, como a emissiva.
+    W, H = saida[0] * 2, saida[1] * 2
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rounded_rectangle([4, 4, W - 4, H - 4], radius=H * 0.22,
+                        fill=cor((252, 242, 224)),
+                        outline=cor((150, 96, 74)), width=7)
+    fonte_caminho = ("/usr/share/fonts/truetype/dejavu/"
+                     "DejaVuSans-Bold.ttf")
+    tamanho = int(H * 0.62)
+    while tamanho > 20:
+        fonte = ImageFont.truetype(fonte_caminho, tamanho)
+        caixa = d.textbbox((0, 0), texto, font=fonte)
+        if caixa[2] - caixa[0] <= W * 0.88:
+            break
+        tamanho -= 6
+    fonte = ImageFont.truetype(fonte_caminho, tamanho)
+    caixa = d.textbbox((0, 0), texto, font=fonte)
+    d.text(((W - (caixa[2] - caixa[0])) / 2 - caixa[0],
+            (H - (caixa[3] - caixa[1])) / 2 - caixa[1]),
+           texto, font=fonte, fill=cor((96, 52, 40)))
+    return img.resize(saida, Image.LANCZOS)
+
+
+def chao_unico():
+    # P1.3: plano unico x[-16,16] z[-8,14] (32x22 m) com area
+    # comum, caminho da visita, gramas, calcadas e rua sul
+    # pintados. RGB (sem alpha -> DXT1 no import, metade da
+    # VRAM). u=(x+16)/32, v=(z+8)/22 (norte no topo).
+    rng.seed(20261227)
+    W, H = 2816, 1936  # 2x de 1408x968 (44 px/m)
+    img = Image.new("RGB", (W, H), (104, 156, 88))
+    d = ImageDraw.Draw(img)
+
+    def px(x, z):
+        return ((x + 16) / 32 * W, (z + 8) / 22 * H)
+
+    def ret(x0, z0, x1, z1, c):
+        a, b = px(x0, z0), px(x1, z1)
+        d.rectangle([a[0], a[1], b[0], b[1]], fill=c)
+
+    def grama(x0, z0, x1, z1, base=(104, 156, 88), n=700):
+        ret(x0, z0, x1, z1, base)
+        a, b = px(x0, z0), px(x1, z1)
+        for _ in range(n):
+            x = rng.uniform(a[0], b[0])
+            y = rng.uniform(a[1], b[1])
+            r = rng.uniform(2.0, 5.0)
+            d.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7],
+                      fill=rng.choice([(92, 142, 80),
+                                       (124, 172, 98),
+                                       (80, 130, 70)]))
+
+    # grama geral + fundo sob o bloco (concreto, quase nao ve)
+    grama(-16, -8, 16, 6.8, n=2600)
+    ret(-0.2, -6.2, 10.2, 0.2, (186, 176, 160))
+    # piso de lajotas da area comum
+    x0, y0 = px(-9.7, 0.0)
+    x1, y1 = px(-0.1, 6.6)
+    laj = 0.8 / 32 * W
+    for lin, gy in enumerate(range(int(y0), int(y1), int(laj))):
+        for col, gx in enumerate(range(int(x0), int(x1),
+                                       int(laj))):
+            tom = int(rng.uniform(-6, 6)) + (7 if (lin + col) % 2
+                                             else -5)
+            d.rectangle([gx, gy, gx + laj, gy + laj],
+                        fill=(199 + tom, 187 + tom, 165 + tom))
+    for gy in range(int(y0), int(y1) + 1, int(laj)):
+        d.line([(x0, gy), (x1, gy)], fill=(116, 104, 86), width=6)
+    for gx in range(int(x0), int(x1) + 1, int(laj)):
+        d.line([(gx, y0), (gx, y1)], fill=(116, 104, 86), width=6)
+    # caminho de pedra portaria -> porta (rota da visita)
+    cx0, cy0 = px(-9.7, -1.9)
+    cx1, cy1 = px(0.2, -0.2)
+    d.rectangle([cx0, cy0, cx1, cy1], fill=(92, 138, 78))
+    pedra = 0.74 / 32 * W
+    for fila, gy in enumerate((cy0 + 14, (cy0 + cy1) / 2 + 8)):
+        desloc = pedra / 2 if fila else 0
+        for gx in range(int(cx0 - desloc), int(cx1), int(pedra)):
+            tom = int(rng.uniform(-8, 8))
+            d.rounded_rectangle(
+                [gx + 9, gy, gx + pedra - 9,
+                 gy + (cy1 - cy0) / 2 - 24], radius=26,
+                fill=(218 + tom, 208 + tom, 186 + tom),
+                outline=(110, 100, 82), width=6)
+    # grama da frente da casa + faixa do canteiro
+    grama(0.0, 0.2, 10.6, 6.8, n=900)
+    ret(0.2, 0.15, 9.8, 1.0, (122, 88, 62))
+    # rua sul: calcada / asfalto c/ faixa / calcada / grama
+    ret(-16, 6.8, 16, 7.7, (199, 194, 184))
+    ret(-16, 7.7, 16, 11.5, (82, 82, 92))
+    ret(-16, 11.5, 16, 12.4, (199, 194, 184))
+    grama(-16, 12.4, 16, 14, n=500)
+    for fx in range(-15, 16, 4):  # faixa central tracejada
+        ret(fx, 9.47, fx + 1.8, 9.63, (242, 224, 140))
+    for gx in range(int(px(-16, 7.25)[0]), int(px(16, 7.25)[0]),
+                    int(1.6 / 32 * W)):  # juntas da calcada
+        for z in (7.25, 11.95):
+            a = px(-16, z - 0.45)
+            b = px(16, z + 0.45)
+            d.line([(gx, a[1]), (gx, b[1])],
+                   fill=(168, 162, 150), width=4)
+    # manchas de asfalto + folhas + ralo (sem confete)
+    a, b = px(-16, 7.7), px(16, 11.5)
+    for _ in range(500):
+        x = rng.uniform(a[0], b[0])
+        y = rng.uniform(a[1], b[1])
+        r = rng.uniform(2.0, 5.0)
+        d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6],
+                  fill=rng.choice([(74, 74, 84), (94, 94, 104)]))
+    rx, ry = px(-6.2, 1.1)
+    d.rectangle([rx - 30, ry - 30, rx + 30, ry + 30],
+                fill=(116, 118, 122), outline=(84, 86, 90),
+                width=4)
+    for i in range(5):
+        d.line([(rx - 23, ry - 21 + i * 11),
+                (rx + 23, ry - 21 + i * 11)],
+               fill=(78, 80, 84), width=5)
+    # AO leve encostado em muro/banco/quadro/guarita
+    def sombra_suave(cx, cz, rx_m, rz_m, alpha=26):
+        sx, sy = px(cx, cz)
+        rw, rh = rx_m / 32 * W, rz_m / 22 * H
+        camada = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dc = ImageDraw.Draw(camada)
+        dc.ellipse([sx - rw, sy - rh, sx + rw, sy + rh],
+                   fill=(52, 44, 36, alpha))
+        img.paste(Image.alpha_composite(
+            img.convert("RGBA"),
+            camada.filter(ImageFilter.GaussianBlur(30))
+            ).convert("RGB"), (0, 0))
+    sombra_suave(-9.55, 3.3, 0.5, 3.6, 30)
+    sombra_suave(-4.9, 6.55, 5.0, 0.45, 30)
+    sombra_suave(-5.2, 3.45, 1.0, 0.45, 20)
+    sombra_suave(-3.4, 4.65, 1.0, 0.45, 20)
+    sombra_suave(-8.9, 0.55, 0.9, 0.9, 20)
+    return img.resize((1408, 968), Image.LANCZOS)
+
+
+def main():
+    # P1.3: atlas unico 2048x2048 repackado (4 direcoes +
+    # fachadas do bloco + placas + nuvem) e chao plano unico.
+    # Janelas acesas moram no MESMO atlas (UV2) - sem textura
+    # separada. Empacotamento por prateleiras (shelf), regioes
+    # impressas p/ espelhar em backdrop_prototipo.gd.
+    JANELAS_PINTADAS[0] = 0
+    pecas = {}
+    medio_o, jan_o = backdrop_medio(20261227, (2048, 448),
+                                    (512, 128))
+    pecas["medio_oeste"], pecas["jan_oeste"] = medio_o, jan_o
+    medio_s, jan_s = backdrop_medio(20261228, (1280, 320),
+                                    (448, 112))
+    pecas["medio_sul"], pecas["jan_sul"] = medio_s, jan_s
+    medio_n, jan_n = backdrop_medio(20261229, (832, 256),
+                                    (256, 96))
+    pecas["medio_norte"], pecas["jan_norte"] = medio_n, jan_n
+    medio_l, jan_l = backdrop_medio(20261230, (832, 256),
+                                    (256, 96))
+    pecas["medio_leste"], pecas["jan_leste"] = medio_l, jan_l
+    pecas["skyline"] = skyline((2048, 144))
+    # fracoes das janelas reais: sul x[1.2..9.4]/10.7 a partir
+    # de -0.35; oeste z[-5.2..-0.6] a partir de -6.35 (6.7 m);
+    # norte x[2,4.5,7,9]; leste z[-5,-3,-1]
+    fach_s, jan_fs = fachada_bloco(
+        (832, 384), (384, 144),
+        [(x + 0.35) / 10.7 for x in (1.2, 2.9, 4.6, 6.3, 8.0,
+                                     9.4)], 4242)
+    pecas["fachada_sul"], pecas["jan_fach_sul"] = fach_s, jan_fs
+    fach_o, jan_fo = fachada_bloco(
+        (544, 384), (256, 144),
+        [(z + 6.35) / 6.7 for z in (-5.2, -3.6, -2.0, -0.6)],
+        4243, cor_base=(240, 214, 186), largura_m=6.7)
+    pecas["fachada_oeste"] = fach_o
+    pecas["jan_fach_oeste"] = jan_fo
+    fach_n, jan_fn = fachada_bloco(
+        (640, 320), (320, 128),
+        [(10.35 - x) / 10.7 for x in (2.0, 4.5, 7.0, 9.0)],
+        4244, cor_base=(238, 210, 182))
+    pecas["fachada_norte"] = fach_n
+    pecas["jan_fach_norte"] = jan_fn
+    fach_l, jan_fl = fachada_bloco(
+        (448, 320), (224, 128),
+        [(0.35 - z) / 6.7 for z in (-5.0, -3.0, -1.0)],
+        4245, cor_base=(234, 206, 178), largura_m=6.7)
+    pecas["fachada_leste"] = fach_l
+    pecas["jan_fach_leste"] = jan_fl
+    pecas["copa"] = copa((288, 288))
+    pecas["canteiro"] = canteiro((640, 160))
+    pecas["casca"] = casca((128, 256))
+    pecas["nuvem"] = nuvem((384, 192))
+    pecas["placa_portaria"] = placa("PORTARIA", (320, 112))
+    pecas["placa_bloco_a"] = placa("BLOCO A", (320, 112))
+    pecas["placa_101"] = placa("101", (160, 112))
+    pecas["placa_avisos"] = placa("AVISOS", (288, 112))
+    pecas["placa_onibus"] = placa("\u00d4NIBUS", (288, 112))
+    # prateleiras: maior altura primeiro, 4 px de respiro
+    ordem = sorted(pecas.items(),
+                   key=lambda kv: -kv[1].size[1])
+    atlas = Image.new("RGBA", (2048, 2048), (0, 0, 0, 0))
+    regioes = {}
+    prateleiras = []  # [y, altura, x_livre]
+    for nome, img in ordem:
+        w, h = img.size
+        destino = None
+        for p in prateleiras:
+            if h <= p[1] and p[2] + w <= 2048:
+                destino = p
+                break
+        if destino is None:
+            y = sum(p[1] + 4 for p in prateleiras)
+            destino = [y, h, 0]
+            prateleiras.append(destino)
+        assert destino[0] + h <= 2048, (nome, destino, h)
+        atlas.paste(img, (destino[2], destino[0]))
+        regioes[nome] = (destino[2], destino[0], w, h)
+        destino[2] += w + 4
+    print("altura usada",
+          sum(p[1] + 4 for p in prateleiras) - 4, "/ 2048")
+    for nome in sorted(regioes):
+        print("REGIAO", nome, regioes[nome])
+    print("JANELAS_PINTADAS", JANELAS_PINTADAS[0])
+    atlas.quantize(colors=256,
+                   method=Image.Quantize.FASTOCTREE).save(
+        os.path.join(AQUI, "backdrop_atlas.png"), optimize=True)
+    chao_unico().quantize(colors=256).save(
+        os.path.join(AQUI, "backdrop_chao.png"), optimize=True)
+    for nome in ("backdrop_atlas.png", "backdrop_chao.png"):
+        caminho = os.path.join(AQUI, nome)
+        print(nome, Image.open(caminho).size,
+              os.path.getsize(caminho), "bytes")
+
+
+if __name__ == "__main__":
+    main()

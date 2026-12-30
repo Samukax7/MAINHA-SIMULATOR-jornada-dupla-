@@ -1,0 +1,320 @@
+# Lista 6 C4: gera atlas.png (512x512) do livro de
+# receitas. Rodar da raiz do projeto:
+#   python3 assets/livro_receitas/gerar_atlas.py.txt
+# Layout: pratos 64x64 em grade 8x6 (y 0..384, ordem de
+# cozinha_rotina.RECEITAS), icones 32x32 em grade 16x4
+# (y 384..512, ordem de livro_receitas.ICONES). Traco do
+# projeto: pastel coral/manteiga/marrom-salmao, contorno
+# marrom, sem foto de comida. Icones K6 reaproveitados:
+# celulas de assets/mercado/produtos.png (leite/arroz/
+# feijao) e texturas de assets/produtos/<id>_<id>.png.
+import re
+from PIL import Image, ImageDraw
+
+RAIZ = "."
+CONTORNO = (107, 67, 48, 255)
+CREME = (255, 246, 226, 255)
+COR_INGREDIENTE = {
+    "proteina": (209, 77, 87), "legume": (89, 166, 115),
+    "ovo": (250, 205, 92), "verdura": (224, 87, 51),
+    "queijo": (250, 204, 71), "manteiga": (252, 224, 115),
+    "molho": (217, 64, 46), "tempero_porta": (204, 89, 51),
+    "leite": (247, 247, 242), "fruta": (217, 51, 56),
+    "iogurte": (245, 158, 184), "sorvete": (245, 184, 209),
+    "sobra": (196, 140, 92), "arroz": (250, 240, 210),
+    "feijao": (128, 84, 66), "pao_frances": (235, 184, 107),
+    "farinha_trigo": (250, 242, 219),
+    "farinha_mandioca": (240, 209, 148),
+    "chocolate_po": (107, 66, 46), "fermento": (245, 158, 184),
+    "acucar": (255, 255, 255), "cafe": (92, 59, 38),
+    "suco": (250, 148, 41),
+}
+ICONES = [
+    "proteina", "legume", "ovo", "verdura", "queijo",
+    "manteiga", "molho", "tempero_porta", "leite", "fruta",
+    "iogurte", "sorvete", "sobra", "arroz", "feijao",
+    "pao_frances", "farinha_trigo", "farinha_mandioca",
+    "chocolate_po", "fermento", "acucar", "cafe", "suco",
+    "panela", "forma", "tigela", "xicara", "prato", "fogao",
+    "forno", "microondas", "nenhum", "pegar", "por",
+    "esperar", "servir", "misturar",
+]
+
+
+def receitas():
+    src = open(RAIZ + "/cozinha_rotina.gd").read()
+    bloco = src[src.index("const RECEITAS"):src.index(
+        "const RECEITA_PREFERIDA")]
+    lista = []
+    for m in re.finditer(
+            r'\{"id": "([^"]+)".*?"ingredientes": \[([^\]]*)\]'
+            r'.*?"utensilio": "([^"]+)".*?"destino": "([^"]+)"',
+            bloco, re.S):
+        lista.append({
+            "id": m.group(1),
+            "ingredientes": re.findall(r'"([^"]+)"',
+                                       m.group(2)),
+            "utensilio": m.group(3), "destino": m.group(4)})
+    assert len(lista) == 42, len(lista)
+    return lista
+
+
+def vapor(d, cx, y, escala=1.0):
+    for dx in (-10, 0, 10):
+        x = cx + dx * escala
+        d.arc([x - 5 * escala, y - 12 * escala,
+               x + 5 * escala, y + 2 * escala],
+              300, 160, fill=(170, 190, 205, 220),
+              width=max(2, int(3 * escala)))
+
+
+def desenhar_prato(img, receita, ox, oy):
+    d = ImageDraw.Draw(img, "RGBA")
+    cx, cy = ox + 32, oy + 36
+    cores = [COR_INGREDIENTE.get(i, (200, 160, 110))
+             for i in receita["ingredientes"]]
+    base = cores[0]
+    utensilio = receita["utensilio"]
+    if utensilio == "panela":
+        d.rounded_rectangle([ox + 8, oy + 26, ox + 56,
+                             oy + 54], 6, fill=(90, 96, 110),
+                            outline=CONTORNO, width=3)
+        d.line([ox + 2, oy + 32, ox + 9, oy + 32],
+               fill=CONTORNO, width=4)
+        d.line([ox + 55, oy + 32, ox + 62, oy + 32],
+               fill=CONTORNO, width=4)
+        d.ellipse([ox + 10, oy + 20, ox + 54, oy + 34],
+                  fill=base, outline=CONTORNO, width=3)
+    elif utensilio == "forma":
+        d.rounded_rectangle([ox + 5, oy + 30, ox + 59,
+                             oy + 52], 4, fill=(107, 112, 128),
+                            outline=CONTORNO, width=3)
+        d.rounded_rectangle([ox + 9, oy + 22, ox + 55,
+                             oy + 38], 6, fill=base,
+                            outline=CONTORNO, width=3)
+    elif utensilio == "tigela":
+        d.pieslice([ox + 8, oy + 14, ox + 56, oy + 58],
+                   0, 180, fill=(120, 180, 200),
+                   outline=CONTORNO, width=3)
+        d.ellipse([ox + 8, oy + 20, ox + 56, oy + 34],
+                  fill=base, outline=CONTORNO, width=3)
+    else:  # xicara
+        d.rounded_rectangle([ox + 14, oy + 24, ox + 46,
+                             oy + 52], 5, fill=CREME,
+                            outline=CONTORNO, width=3)
+        d.arc([ox + 42, oy + 28, ox + 58, oy + 46], 270, 90,
+              fill=CONTORNO, width=4)
+        d.ellipse([ox + 16, oy + 22, ox + 44, oy + 32],
+                  fill=base, outline=CONTORNO, width=2)
+    # pedacinhos dos ingredientes por cima
+    posicoes = [(-14, -4), (0, -7), (14, -4), (-7, 1),
+                (8, 1)]
+    for i, cor in enumerate(cores[:5]):
+        px, py = posicoes[i]
+        d.ellipse([cx + px - 5, cy - 12 + py,
+                   cx + px + 5, cy - 4 + py], fill=cor,
+                  outline=CONTORNO, width=2)
+    if receita["destino"] in ("fogao", "forno",
+                              "microondas"):
+        vapor(d, cx, oy + 16, 0.9)
+
+
+def icone_k6(nome):
+    # celula do atlas de produtos do mercado (K6)
+    celulas = {"leite": 128, "feijao": 256, "arroz": 384}
+    if nome in celulas:
+        atlas = Image.open(
+            RAIZ + "/assets/mercado/produtos.png").convert(
+            "RGBA")
+        return atlas.crop((celulas[nome], 0,
+                           celulas[nome] + 128, 256))
+    caminho = "%s/assets/produtos/%s_%s.png" % (
+        RAIZ, nome, nome)
+    try:
+        tex = Image.open(caminho).convert("RGBA")
+    except FileNotFoundError:
+        return None
+    lado = min(tex.size)
+    x = (tex.size[0] - lado) // 2
+    y = (tex.size[1] - lado) // 2
+    return tex.crop((x, y, x + lado, y + lado))
+
+
+def desenhar_icone(img, nome, ox, oy):
+    k6 = icone_k6(nome) if nome in COR_INGREDIENTE else None
+    if k6 is not None:
+        k6 = k6.resize((28, 28), Image.LANCZOS)
+        img.alpha_composite(k6, (ox + 2, oy + 2))
+        d = ImageDraw.Draw(img, "RGBA")
+        d.rounded_rectangle([ox + 1, oy + 1, ox + 30,
+                             oy + 30], 5, outline=CONTORNO,
+                            width=2)
+        return
+    d = ImageDraw.Draw(img, "RGBA")
+    cx, cy = ox + 16, oy + 16
+    cor = COR_INGREDIENTE.get(nome, (200, 170, 130))
+    if nome in ("farinha_trigo", "farinha_mandioca",
+                "chocolate_po", "acucar", "cafe"):
+        d.rounded_rectangle([ox + 7, oy + 5, ox + 25,
+                             oy + 28], 3, fill=cor,
+                            outline=CONTORNO, width=2)
+        d.rectangle([ox + 7, oy + 5, ox + 25, oy + 10],
+                    fill=tuple(max(0, c - 50) for c in cor),
+                    outline=CONTORNO, width=2)
+        d.ellipse([cx - 5, cy - 2, cx + 5, cy + 7],
+                  fill=CREME, outline=CONTORNO, width=2)
+    elif nome in ("fermento", "tempero_porta", "molho",
+                  "sobra"):
+        d.rounded_rectangle([ox + 10, oy + 9, ox + 22,
+                             oy + 28], 3, fill=cor,
+                            outline=CONTORNO, width=2)
+        d.rectangle([ox + 9, oy + 4, ox + 23, oy + 9],
+                    fill=(90, 160, 110), outline=CONTORNO,
+                    width=2)
+    elif nome == "manteiga":
+        d.rounded_rectangle([ox + 4, oy + 13, ox + 28,
+                             oy + 24], 3, fill=cor,
+                            outline=CONTORNO, width=2)
+    elif nome == "verdura":
+        d.ellipse([ox + 6, oy + 10, ox + 20, oy + 26],
+                  fill=cor, outline=CONTORNO, width=2)
+        d.ellipse([ox + 15, oy + 7, ox + 27, oy + 20],
+                  fill=(245, 225, 190), outline=CONTORNO,
+                  width=2)
+    elif nome == "sorvete":
+        d.polygon([(cx - 7, cy + 2), (cx + 7, cy + 2),
+                   (cx, oy + 29)], fill=(220, 170, 110),
+                  outline=CONTORNO)
+        d.ellipse([cx - 9, oy + 3, cx + 9, oy + 17],
+                  fill=cor, outline=CONTORNO, width=2)
+    elif nome == "panela":
+        d.rounded_rectangle([ox + 6, oy + 12, ox + 26,
+                             oy + 27], 3, fill=(90, 96, 110),
+                            outline=CONTORNO, width=2)
+        d.ellipse([ox + 7, oy + 8, ox + 25, oy + 16],
+                  fill=(245, 150, 80), outline=CONTORNO,
+                  width=2)
+    elif nome == "forma":
+        d.rounded_rectangle([ox + 3, oy + 14, ox + 29,
+                             oy + 26], 3, fill=(107, 112, 128),
+                            outline=CONTORNO, width=2)
+        d.rounded_rectangle([ox + 6, oy + 9, ox + 26,
+                             oy + 18], 3, fill=(245, 190, 110),
+                            outline=CONTORNO, width=2)
+    elif nome == "tigela":
+        d.pieslice([ox + 4, oy + 4, ox + 28, oy + 30], 0,
+                   180, fill=(120, 180, 200),
+                   outline=CONTORNO, width=2)
+        d.ellipse([ox + 4, oy + 9, ox + 28, oy + 17],
+                  fill=(245, 170, 190), outline=CONTORNO,
+                  width=2)
+    elif nome == "xicara":
+        d.rounded_rectangle([ox + 7, oy + 10, ox + 23,
+                             oy + 26], 3, fill=CREME,
+                            outline=CONTORNO, width=2)
+        d.arc([ox + 20, oy + 12, ox + 29, oy + 22], 270,
+              90, fill=CONTORNO, width=3)
+        d.ellipse([ox + 9, oy + 9, ox + 21, oy + 15],
+                  fill=(140, 95, 60), outline=CONTORNO,
+                  width=2)
+    elif nome == "prato":
+        d.ellipse([ox + 3, oy + 9, ox + 29, oy + 24],
+                  fill=CREME, outline=CONTORNO, width=2)
+        d.ellipse([ox + 9, oy + 12, ox + 23, oy + 21],
+                  fill=(245, 180, 90), outline=CONTORNO,
+                  width=2)
+    elif nome == "fogao":
+        d.rectangle([ox + 5, oy + 8, ox + 27, oy + 28],
+                    fill=(230, 230, 235), outline=CONTORNO,
+                    width=2)
+        for bx, by in [(11, 14), (21, 14), (11, 22),
+                       (21, 22)]:
+            d.ellipse([ox + bx - 3, oy + by - 3,
+                       ox + bx + 3, oy + by + 3],
+                      fill=(70, 70, 80), outline=CONTORNO)
+        d.polygon([(cx - 4, oy + 12), (cx + 4, oy + 12),
+                   (cx, oy + 4)], fill=(250, 140, 60),
+                  outline=CONTORNO)
+    elif nome == "forno":
+        d.rectangle([ox + 5, oy + 6, ox + 27, oy + 28],
+                    fill=(230, 230, 235), outline=CONTORNO,
+                    width=2)
+        d.rectangle([ox + 8, oy + 12, ox + 24, oy + 25],
+                    fill=(90, 60, 50), outline=CONTORNO,
+                    width=2)
+        d.line([ox + 7, oy + 9, ox + 25, oy + 9],
+               fill=CONTORNO, width=3)
+    elif nome == "microondas":
+        d.rectangle([ox + 3, oy + 8, ox + 29, oy + 25],
+                    fill=(230, 230, 235), outline=CONTORNO,
+                    width=2)
+        d.rectangle([ox + 6, oy + 11, ox + 20, oy + 22],
+                    fill=(120, 170, 200), outline=CONTORNO,
+                    width=2)
+        d.ellipse([ox + 23, oy + 13, ox + 27, oy + 17],
+                  fill=(250, 190, 80), outline=CONTORNO)
+    elif nome == "nenhum":
+        d.ellipse([cx - 8, cy - 8, cx + 8, cy + 8],
+                  fill=(255, 214, 92), outline=CONTORNO,
+                  width=2)
+        for ang in range(0, 360, 45):
+            import math
+            x1 = cx + 11 * math.cos(math.radians(ang))
+            y1 = cy + 11 * math.sin(math.radians(ang))
+            x2 = cx + 14 * math.cos(math.radians(ang))
+            y2 = cy + 14 * math.sin(math.radians(ang))
+            d.line([x1, y1, x2, y2], fill=(240, 160, 60),
+                   width=3)
+    elif nome in ("pegar", "por", "servir", "misturar"):
+        # seta grossa: pegar sobe, por desce, servir vai,
+        # misturar gira
+        if nome == "pegar":
+            d.polygon([(cx, oy + 4), (cx - 8, oy + 16),
+                       (cx - 3, oy + 16), (cx - 3, oy + 28),
+                       (cx + 3, oy + 28), (cx + 3, oy + 16),
+                       (cx + 8, oy + 16)],
+                      fill=(120, 190, 130), outline=CONTORNO)
+        elif nome == "por":
+            d.polygon([(cx, oy + 28), (cx - 8, oy + 16),
+                       (cx - 3, oy + 16), (cx - 3, oy + 4),
+                       (cx + 3, oy + 4), (cx + 3, oy + 16),
+                       (cx + 8, oy + 16)],
+                      fill=(120, 170, 220), outline=CONTORNO)
+        elif nome == "servir":
+            d.polygon([(ox + 28, cy), (ox + 16, cy - 8),
+                       (ox + 16, cy - 3), (ox + 4, cy - 3),
+                       (ox + 4, cy + 3), (ox + 16, cy + 3),
+                       (ox + 16, cy + 8)],
+                      fill=(245, 170, 90), outline=CONTORNO)
+        else:
+            d.arc([ox + 7, oy + 7, ox + 25, oy + 25], 40,
+                  320, fill=(170, 130, 220), width=5)
+            d.polygon([(ox + 25, oy + 10), (ox + 19, oy + 8),
+                       (ox + 23, oy + 16)],
+                      fill=(170, 130, 220), outline=CONTORNO)
+    elif nome == "esperar":
+        d.polygon([(cx - 7, oy + 4), (cx + 7, oy + 4),
+                   (cx + 2, cy), (cx + 7, oy + 28),
+                   (cx - 7, oy + 28), (cx - 2, cy)],
+                  fill=(250, 230, 180), outline=CONTORNO)
+        d.polygon([(cx - 4, oy + 21), (cx + 4, oy + 21),
+                   (cx, cy + 3)], fill=(240, 170, 80))
+    else:
+        d.ellipse([ox + 6, oy + 6, ox + 26, oy + 26],
+                  fill=cor, outline=CONTORNO, width=2)
+
+
+def main():
+    img = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    for i, receita in enumerate(receitas()):
+        desenhar_prato(img, receita, (i % 8) * 64,
+                       (i // 8) * 64)
+    for i, nome in enumerate(ICONES):
+        desenhar_icone(img, nome, (i % 16) * 32,
+                       384 + (i // 16) * 32)
+    img.save(RAIZ + "/assets/livro_receitas/atlas.png")
+    print("atlas 512x512 pratos=42 icones=%d" % len(ICONES))
+
+
+if __name__ == "__main__":
+    main()

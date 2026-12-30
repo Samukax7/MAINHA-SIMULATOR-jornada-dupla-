@@ -1,0 +1,198 @@
+MAINHA SIMULATOR - como abrir (build de 2026-12-28, controles)
+==================================================
+
+NOVIDADES DESTA BUILD (sistema de controles simplificado):
+- Controle de PlayStation: analogicos andam/olham, X mexe
+  (pega e solta no mesmo botao), quadrado cuida, circulo
+  recusa/cancela/fecha, triangulo celular, R1 segurar abre
+  a roda de acoes, L2 segurar status, L1 inventario, R3
+  pessoa, L3 correr, Options pausa.
+- Teclado: E mexe (pega/solta), T cuida, F volta, C celular,
+  botao direito segurar abre a roda, CTRL status, I
+  inventario, V pessoa, Shift corre. Teclas antigas (Y, B,
+  N, P, M, J...) continuam como atalho escondido.
+- Celular (touch): tocar no mundo age (geladeira abre,
+  objeto pega/solta, filho perto da colo), toque longo abre
+  a folha de acoes, arrastar anda/olha.
+- Depois da cutscene de abertura, antes de acordar, aparece
+  a tela "Como jogar" com os comandos do seu dispositivo.
+- Menu: botao OPCOES com controle (automatico/controle/
+  teclado/celular), musica liga/desliga e volumes separados
+  de musica e efeitos sonoros. PLAY virou JOGAR.
+
+NOVIDADES K41-K47:
+- K43: sentada na cadeira do escritorio, E mirando o PC liga
+  sem levantar (mover levanta).
+- K44: cafe na ordem logica (item 1 abaixo).
+- K45: maos gesticulam nas operacoes da cozinha e receitas
+  curtas leem no prompt; omelete de legumes e a preferida
+  dele; panelada de domingo le diferente.
+- K46: mira com snap e destaque verde/vermelho/ciano antes
+  do E; parede bloqueia a mira.
+- K47: I abre inventario e pausa; I de novo entra no arrumar
+  com camera livre em 1a pessoa (WASD voa, mouse olha,
+  Space/Shift sobe/desce); I de novo sai sem residual.
+  Esc devolve a peca ao lugar. Segurar CTRL mostra o status
+  rapido; fixo so com a lista do inventario aberta.
+- K42: luz com mais contraste (sol/ambiente/omni); comparar
+  com a flag --k42-luz=antes.
+- K41: APK debug e Web/PWA exportados a parte (aparelho
+  real ainda e o juiz do touch/FPS).
+
+NOVIDADES DESTA BUILD (logica que faltava, observacao do
+Lukas jogando):
+1. Cafe vai na XICARA, nao no copo, na ordem logica (K44):
+   xicara limpa do armario alto pousada na bancada -> pegar
+   a caixa de cafe -> E mirando a xicara poe o cafe -> F
+   devolve a caixa -> pegar o pote de acucar -> E mirando a
+   xicara poe o acucar -> F devolve -> xicara no
+   micro-ondas, feche a porta e espere ficar
+   pronto (8 s, com aviso) -> pegue e beba. Copo fica pra
+   agua (T na pia da cozinha) e suco. Save antigo com cafe
+   no copo continua funcionando ate terminar.
+2. Talher se usa: sentados comendo, mae e filho seguram o
+   garfo (prato -> boca); depois o talher fica sujo e vai
+   pra pia lavar junto com a louca.
+3. Panela aceita ate 3 ingredientes do mesmo destino
+   (fogao/forno) antes de cozinhar: o prompt lista o que
+   tem dentro e F tira o ultimo de volta. Servir continua
+   2 porcoes.
+4. Suco se bebe: garrafa da geladeira -> servir num copo
+   limpo -> E bebe (mae); servir no copo do filho na mesa
+   chama ele pra sentar e beber. Garrafa volta pra
+   geladeira, nao acaba.
+5. Vassoura de volta: no fim do corredor, perto do quarto da mae. E pega; mancha no chao (surge
+   depois de comer/cozinhar/gato comer) varre com E perto;
+   E longe encosta no chao, F guarda no canto. Mancha no
+   chao pesa na organizacao ate varrer. (Ela saiu da
+   passagem do corredor: nao sela mais a abertura.)
+6. Colo andando livre: pegar o filho no colo nao trava
+   mais a mae (a fisica dele nao roda no colo) e ele fica
+   no peito dela andando pra frente, de lado ou pra tras
+   em 3a pessoa.
+7. Camera fluida: a translacao da camera (1a e 3a pessoa)
+   e interpolada entre os passos de fisica -- andando
+   reto nao treme mais em taxa de quadros diferente de
+   60; FOV da 3a pessoa cravado em 78.
+
+JEITO MAIS LEVE PRA JOGAR - WINDOWS (notebook fraco):
+Arquivo: mainha-simulator-windows.zip
+1. Descompacte o zip numa pasta qualquer.
+2. Clique duas vezes em "MAINHA SIMULATOR.exe". Nao precisa
+   da Godot aberta junto (a Godot sozinha usa mais de 700 MB
+   de memoria; o jogo sozinho e bem mais leve).
+3. Se o Windows mostrar "O Windows protegeu o computador"
+   (SmartScreen, porque o executavel nao e assinado), clique
+   em "Mais informacoes" -> "Executar assim mesmo".
+O .pck do jogo ja vai EMBUTIDO dentro do .exe: nao tem
+arquivo .pck solto, nao precisa de nada junto do executavel.
+Nao renomeie nem separe o .exe de nada - ele e o jogo
+inteiro num arquivo so; pode mover so ele pra onde quiser.
+
+LINUX:
+Arquivo: mainha-simulator-linux.zip
+1. Descompacte o zip numa pasta qualquer.
+2. Execute "MAINHA SIMULATOR.x86_64" (dois cliques ou, no
+   terminal, ./"MAINHA SIMULATOR.x86_64").
+3. Se nao executar, falta a permissao de execucao: no
+   terminal, chmod +x "MAINHA SIMULATOR.x86_64" (ou botao
+   direito no arquivo -> Propriedades -> permitir executar
+   como programa).
+Aqui tambem o .pck ja vai embutido no executavel: arquivo
+unico, nao renomear nem separar.
+
+JEITO PROJETO (pra mexer/testar na Godot 4.8):
+Arquivo: tour-apartamento.zip
+1. Descompacte numa pasta NOVA e vazia (nao descompacte por
+   cima da pasta antiga, senao cria pasta dentro de pasta e
+   a Godot abre a versao velha).
+2. Feche outros programas pesados (navegador com muitas
+   abas etc.): com pouca RAM, Godot + jogo + navegador
+   juntos travam.
+3. Abra a Godot 4.8. Na tela inicial, clique em "Importar"
+   (Import) e escolha o arquivo project.godot DENTRO da
+   pasta tour-apartamento. Ou arraste a pasta
+   tour-apartamento para a janela da Godot.
+4. A primeira abertura importa os assets: o zip do projeto
+   vai SEM a pasta .godot/ e sem cache (de proposito, pra
+   ficar leve), entao a Godot recria tudo na primeira vez.
+   No notebook fraco isso pode demorar alguns minutos e
+   parecer travado - espere sem fechar. Das proximas vezes
+   abre rapido. Se der erro, manda um print da tela da
+   Godot com a mensagem.
+5. Com o projeto aberto, aperte F5. O jogo abre na tela de
+   titulo.
+
+MEDIR PERFORMANCE NO NOTEBOOK: F3 liga/desliga o overlay
+(FPS, FPS min, draw calls, tris) no menu e no jogo; o titulo
+do overlay diz o lugar. Em cada lugar: desligue e religue o
+F3 (zera o FPS minimo), espere ~10 s parado e anote ou
+fotografe. Roteiro completo em MEDICAO_PERFORMANCE.md (zip
+do projeto).
+
+O JOGO (Fases A-J completas):
+- PLAY comeca a campanha nova: dia 1, 05:30, ela acorda na cama
+  com o filho ao lado (E levanta). O dia dura 45 minutos reais.
+- Se ja houver save, aparece CONTINUAR - Dia N no menu: retoma o
+  save mais recente sem comecar de novo. PLAY nao apaga o save.
+- Celular (tecla C): SO a lista do que fazer (trabalho +
+  casa/tarefas com checkboxes, dono e prazo). Hora e saldo
+  ficam na pilula no topo; as 9 necessidades ficam no botao
+  Status da barra inferior de vidro (badge vermelho =
+  critica). Inventario (I) PAUSA o jogo, estilo Sims. O SAVE
+  da campanha fica na pausa (Esc): botoes ou teclas 7 salvar,
+  8 carregar, 9 apagar (apagar pede confirmacao e apaga so o
+  save manual). Abrir o celular solta o mouse pra clicar;
+  C/Esc guarda e devolve o mouse ao jogo.
+- Ao fechar o dia (deitar a partir das 21:00), a leitura do dia
+  resume feito/pendente/saldo, grava AUTOSAVE sozinha e exporta
+  o resumo pra arquivo (botao "Copiar resumo" na leitura).
+  Enter/T dorme e comeca o dia seguinte; a divida atravessa.
+- Save fica na pasta de dados do jogo (user://), nao no projeto:
+  save-campanha.json (manual), save-campanha-auto.json (autosave
+  da leitura), resumo-dia-N.txt. No Windows:
+  %APPDATA%\Godot\app_userdata\MAINHA SIMULATOR\
+- Pedidos das filhas: E perto do filho troca a roupa dele (6
+  variantes, fica no save). O espelho do banheiro reflete mae e
+  filho. Na area comum, a placa TAXI chama o carro pro Mercadao
+  2 Irmaos: E de novo na placa entra no taxi quando ele chega
+  (E enquanto ele vem dispensa), E num produto escolhe quantidade
+  (verde sim, vermelho nao), caixa paga do saldo, E no taxi
+  volta e as compras vao pra geladeira/despensa. O relogio do
+  dia pausa durante a ida. Precos ainda sao placeholder.
+- Nao salva no meio de visita/telefone tocando/colo/ida ao
+  mercado, nem sentada, deitada de cochilo, trabalhando ou de
+  maos ocupadas no meio do dia - a pausa recusa dizendo o
+  motivo. Na leitura salva sempre. Save corrompido ou de versao
+  antiga e recusado com aviso, sem quebrar o jogo em andamento.
+- Exterior: backdrop nas 4 direcoes (portaria, rua, atras da
+  casa), vizinhos, placas e janelas acesas de dia, no fim da
+  tarde e a noite; carros e gato vivos.
+- Protocolo dos 3 dias (o teste que decide o terror): roteiro em
+  mainha-protocolo-3-dias.md (junto desta entrega). Teclas de
+  teste [dev] ficam fora do protocolo.
+
+Controles: WASD anda, mouse olha, Shift corre, V alterna
+1a/3a pessoa, E interage (porta, interruptor, sentar no
+sofa/cadeira, deitar na cama, geladeira/armarios/forno/micro,
+pegar utensilio/comida, vaso/box/torneira, guarda-roupa troca a
+roupa, PC abre Trabalhar/Sair, controle na mao + E na TV liga),
+T acao contextual (colo, atender o filho, lavar pratos, resolver
+divida, gato, beber agua com copo na pia da cozinha, atender
+telefone), Y chama o filho, B da objeto ao filho, C celular
+(so tarefas), I inventario (pausa o jogo; fechar mantem o modo:
+E pega/move movel, F devolve), L luz do comodo, G gesto,
+H ajuda/guia, Esc pausa (save 7/8/9, qualidade do visual,
+continuar, menu principal ou sair). Toque: polegar esquerdo
+anda (joystick onde o polegar pousa), arrastar a direita gira
+a camera, botao redondo = acao do prompt. F3 mostra/esconde o
+overlay de performance; a qualidade (Automatico/Alta/Media/
+Baixa) tambem fica no menu principal e salva sozinha. No menu,
+o botao de efeitos liga/desliga glow/particulas/feixes.
+F6/F9 salvam/carregam so o layout (pecas/portas/luzes); a
+campanha inteira e o save da pausa (Esc + 7/8/9).
+Pra comparar com o exterior antigo: rode com
+--backdrop-prototipo e aperte F10 (alterna A/B); ou
+--exterior-a abre direto no antigo.
+Teclas [dev] (so build debug ou --dev): F8 avanca 1 hora,
+1 campainha, 2 telefone, 3/0 coracao, 4 exaustao.

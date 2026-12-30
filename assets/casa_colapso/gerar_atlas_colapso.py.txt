@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+## Lista 4 T3.5 (Agente B): atlas procedural do colapso
+## gradual da casa. 512x512, grade 2x2 (celula 256):
+##   A (0,0) mancha   - sujeira escurecendo (parede/piso)
+##   B (1,0) trinca   - rachadura marrom-salmao
+##   C (0,1) porta    - porta de armario torta/trincada
+##   D (1,1) cacos    - coisa quebrada no chao
+## Cores do projeto escurecendo (pastel coral/manteiga/
+## marrom-salmao), sem foto crua nem grunge generico.
+## Deterministico (seed fixa). Uso:
+##   python3 gerar_atlas_colapso.py.txt
+## Saida: atlas_colapso.png ao lado deste arquivo.
+import math
+import os
+import random
+
+from PIL import Image, ImageDraw, ImageFilter
+
+random.seed(20261229)
+CEL = 256
+img = Image.new("RGBA", (CEL * 2, CEL * 2), (0, 0, 0, 0))
+
+# paleta do projeto escurecendo
+CORAL = (232, 139, 109)
+MANTEIGA = (242, 212, 146)
+SALMAO = (196, 128, 96)
+MARROM = (138, 90, 68)
+ESCURO = (92, 58, 46)
+FUNDO = (70, 44, 36)
+
+
+def camada():
+    return Image.new("RGBA", (CEL, CEL), (0, 0, 0, 0))
+
+
+def mancha():
+    """A: borroes concentricos suaves, centro escuro."""
+    c = camada()
+    d = ImageDraw.Draw(c)
+    cx, cy = CEL * 0.5, CEL * 0.54
+    # halo externo salmao, nucleo marrom/escuro
+    aneis = [(118, SALMAO, 46), (96, MARROM, 70),
+             (74, MARROM, 105), (52, ESCURO, 140),
+             (32, FUNDO, 165)]
+    for raio, cor, alfa in aneis:
+        pts = []
+        for i in range(40):
+            a = i / 40 * math.tau
+            r = raio * (0.82 + 0.30 * random.random())
+            pts.append((cx + r * math.cos(a),
+                        cy + r * 0.86 * math.sin(a)))
+        d.polygon(pts, fill=cor + (alfa,))
+    # respingos e escorrimento curto p/ baixo
+    for _ in range(46):
+        a = random.random() * math.tau
+        r = random.uniform(58, 122)
+        x, y = cx + r * math.cos(a), cy + r * 0.86 * math.sin(a)
+        s = random.uniform(2, 7)
+        d.ellipse([x - s, y - s, x + s, y + s],
+                  fill=MARROM + (random.randint(50, 120),))
+    for _ in range(7):
+        x = cx + random.uniform(-46, 46)
+        d.line([x, cy + 18, x + random.uniform(-4, 4),
+                cy + random.uniform(52, 88)],
+               fill=ESCURO + (70,), width=random.randint(3, 6))
+    return c.filter(ImageFilter.GaussianBlur(5))
+
+
+def trinca():
+    """B: rachadura ramificada com lasca clara ao lado."""
+    c = camada()
+    d = ImageDraw.Draw(c)
+
+    def ramo(x, y, ang, comp, larg, alfa):
+        while comp > 6:
+            passo = random.uniform(10, 22)
+            nx = x + passo * math.cos(ang)
+            ny = y + passo * math.sin(ang)
+            # lasca manteiga deslocada (reboco levantado)
+            d.line([x + 2, y + 1, nx + 2, ny + 1],
+                   fill=MANTEIGA + (alfa // 2,),
+                   width=max(1, larg))
+            d.line([x, y, nx, ny], fill=FUNDO + (alfa,),
+                   width=max(1, larg))
+            if random.random() < 0.34 and larg >= 2:
+                ramo(nx, ny, ang + random.choice([-1, 1])
+                     * random.uniform(0.5, 1.0),
+                     comp * 0.45, larg - 1, alfa - 40)
+            x, y = nx, ny
+            ang += random.uniform(-0.35, 0.35)
+            comp -= passo
+
+    ramo(CEL * 0.30, 6, math.pi * 0.42, 300, 4, 215)
+    ramo(CEL * 0.72, 20, math.pi * 0.62, 190, 3, 175)
+    # mancha leve atras da trinca principal
+    base = camada()
+    bd = ImageDraw.Draw(base)
+    bd.ellipse([CEL * 0.18, CEL * 0.30, CEL * 0.78,
+                CEL * 0.92], fill=SALMAO + (42,))
+    base = base.filter(ImageFilter.GaussianBlur(16))
+    base.alpha_composite(c)
+    return base
+
+
+def porta():
+    """C: fresta torta de porta de armario + arranhoes.
+    Overlay sobre a frente real: so a sombra da fresta,
+    o desalinho e o desgaste (a cor da porta e a do jogo)."""
+    c = camada()
+    d = ImageDraw.Draw(c)
+    # fresta vertical torta (cunha escura, larga em cima)
+    d.polygon([(CEL * 0.605, 8), (CEL * 0.665, 8),
+               (CEL * 0.615, CEL - 10), (CEL * 0.585, CEL - 10)],
+              fill=FUNDO + (185,))
+    # sombra do desalinho na horizontal (topo caido)
+    d.polygon([(CEL * 0.30, CEL * 0.135),
+               (CEL - 12, CEL * 0.05),
+               (CEL - 12, CEL * 0.085),
+               (CEL * 0.30, CEL * 0.17)],
+              fill=ESCURO + (85,))
+    # dobradica arrancando: parafusos + lasca
+    for fy in (0.22, 0.78):
+        x, y = CEL * 0.565, CEL * fy
+        d.ellipse([x - 5, y - 5, x + 5, y + 5],
+                  fill=FUNDO + (220,))
+        d.ellipse([x - 2, y - 2, x + 2, y + 2],
+                  fill=MANTEIGA + (200,))
+    # arranhoes e desgaste coral/marrom
+    for _ in range(26):
+        x = random.uniform(16, CEL - 16)
+        y = random.uniform(16, CEL - 16)
+        comp = random.uniform(12, 52)
+        ang = random.uniform(-0.5, 0.5) + random.choice(
+            [0, math.pi / 2])
+        cor = random.choice([MARROM, CORAL, ESCURO])
+        d.line([x, y, x + comp * math.cos(ang),
+                y + comp * math.sin(ang)],
+               fill=cor + (random.randint(60, 130),),
+               width=random.randint(1, 3))
+    # sujeira de mao perto do puxador (lado direito)
+    mao = camada()
+    md = ImageDraw.Draw(mao)
+    md.ellipse([CEL * 0.74, CEL * 0.38, CEL * 0.99,
+                CEL * 0.66], fill=MARROM + (80,))
+    mao = mao.filter(ImageFilter.GaussianBlur(10))
+    mao.alpha_composite(c)
+    return mao
+
+
+def cacos():
+    """D: prato/xicara quebrada - cacos manteiga/coral
+    com contorno marrom sobre mancha de respingo."""
+    c = camada()
+    d = ImageDraw.Draw(c)
+    cx, cy = CEL * 0.5, CEL * 0.52
+    d.ellipse([cx - 104, cy - 78, cx + 104, cy + 78],
+              fill=SALMAO + (52,))
+    d.ellipse([cx - 70, cy - 50, cx + 70, cy + 50],
+              fill=MARROM + (62,))
+    c = c.filter(ImageFilter.GaussianBlur(7))
+    d = ImageDraw.Draw(c)
+    for _ in range(17):
+        a = random.random() * math.tau
+        r = random.uniform(8, 92)
+        x, y = cx + r * math.cos(a), cy + r * 0.76 * math.sin(a)
+        s = random.uniform(9, 30)
+        n = random.randint(3, 5)
+        pts = []
+        for i in range(n):
+            aa = i / n * math.tau + random.uniform(-0.4, 0.4)
+            rr = s * random.uniform(0.55, 1.0)
+            pts.append((x + rr * math.cos(aa),
+                        y + rr * 0.72 * math.sin(aa)))
+        cor = random.choice([MANTEIGA, CORAL, (248, 232, 200)])
+        d.polygon(pts, fill=cor + (235,),
+                  outline=ESCURO + (210,), width=2)
+    # meio prato sobrevivente, torto
+    d.pieslice([cx - 58, cy - 44, cx + 30, cy + 40],
+               start=18, end=196, fill=(248, 232, 200, 240),
+               outline=ESCURO + (220,), width=3)
+    d.pieslice([cx - 40, cy - 30, cx + 14, cy + 27],
+               start=18, end=196, fill=CORAL + (160,))
+    return c
+
+
+img.alpha_composite(mancha(), (0, 0))
+img.alpha_composite(trinca(), (CEL, 0))
+img.alpha_composite(porta(), (0, CEL))
+img.alpha_composite(cacos(), (CEL, CEL))
+
+# margem de seguranca: zera 2 px nas bordas das celulas
+px = img.load()
+for y in range(CEL * 2):
+    for x in range(CEL * 2):
+        if x % CEL < 2 or x % CEL >= CEL - 2 or \
+                y % CEL < 2 or y % CEL >= CEL - 2:
+            px[x, y] = (0, 0, 0, 0)
+
+saida = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                     "atlas_colapso.png")
+img.save(saida, optimize=True)
+print(saida, img.size, os.path.getsize(saida), "bytes")

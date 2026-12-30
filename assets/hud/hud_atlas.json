@@ -1,0 +1,454 @@
+{
+ "atlas": "hud_atlas.png",
+ "size": [
+  1024,
+  1024
+ ],
+ "used_height": 848,
+ "padding_px": 4,
+ "pecas": 64,
+ "celular_tela_relativa": {
+  "x": 14,
+  "y": 46,
+  "w": 212,
+  "h": 376
+ },
+ "nove_fatias_margens_px": {
+  "barra_longa": [
+   28,
+   10,
+   28,
+   10
+  ],
+  "painel_vidro": [
+   24,
+   24,
+   24,
+   24
+  ],
+  "painel_fosco": [
+   24,
+   24,
+   24,
+   24
+  ],
+  "btn_pilula_normal": [
+   28,
+   12,
+   28,
+   12
+  ]
+ },
+ "cores_barras": {
+  "fome": {
+   "topo": "#ffaa5a",
+   "base": "#f05528"
+  },
+  "energia": {
+   "topo": "#ffe16e",
+   "base": "#f5b41e"
+  },
+  "diversao": {
+   "topo": "#82e1fa",
+   "base": "#1ea0e1"
+  },
+  "social": {
+   "topo": "#ffa0d7",
+   "base": "#e13caa"
+  },
+  "higiene": {
+   "topo": "#82ebdc",
+   "base": "#19afa5"
+  },
+  "conforto": {
+   "topo": "#a5eb8c",
+   "base": "#46be46"
+  }
+ },
+ "regioes": {
+  "aba_ativa": {
+   "x": 764,
+   "y": 756,
+   "w": 128,
+   "h": 44
+  },
+  "aba_inativa": {
+   "x": 668,
+   "y": 380,
+   "w": 128,
+   "h": 44
+  },
+  "barra_conforto": {
+   "x": 660,
+   "y": 824,
+   "w": 160,
+   "h": 20
+  },
+  "barra_diversao": {
+   "x": 168,
+   "y": 824,
+   "w": 160,
+   "h": 20
+  },
+  "barra_energia": {
+   "x": 4,
+   "y": 824,
+   "w": 160,
+   "h": 20
+  },
+  "barra_fome": {
+   "x": 808,
+   "y": 444,
+   "w": 160,
+   "h": 20
+  },
+  "barra_higiene": {
+   "x": 496,
+   "y": 824,
+   "w": 160,
+   "h": 20
+  },
+  "barra_inferior": {
+   "x": 4,
+   "y": 488,
+   "w": 392,
+   "h": 104
+  },
+  "barra_longa": {
+   "x": 440,
+   "y": 756,
+   "w": 320,
+   "h": 48
+  },
+  "barra_social": {
+   "x": 332,
+   "y": 824,
+   "w": 160,
+   "h": 20
+  },
+  "barra_trilho": {
+   "x": 644,
+   "y": 444,
+   "w": 160,
+   "h": 20
+  },
+  "btn_circulo_disabled": {
+   "x": 600,
+   "y": 488,
+   "w": 96,
+   "h": 96
+  },
+  "btn_circulo_normal": {
+   "x": 768,
+   "y": 280,
+   "w": 96,
+   "h": 96
+  },
+  "btn_circulo_pressed": {
+   "x": 400,
+   "y": 488,
+   "w": 96,
+   "h": 96
+  },
+  "btn_hexagono_normal": {
+   "x": 800,
+   "y": 488,
+   "w": 96,
+   "h": 88
+  },
+  "btn_pilula_disabled": {
+   "x": 276,
+   "y": 756,
+   "w": 160,
+   "h": 56
+  },
+  "btn_pilula_normal": {
+   "x": 684,
+   "y": 216,
+   "w": 160,
+   "h": 56
+  },
+  "btn_pilula_pressed": {
+   "x": 848,
+   "y": 216,
+   "w": 160,
+   "h": 56
+  },
+  "btn_quadrado_disabled": {
+   "x": 500,
+   "y": 488,
+   "w": 96,
+   "h": 96
+  },
+  "btn_quadrado_normal": {
+   "x": 668,
+   "y": 280,
+   "w": 96,
+   "h": 96
+  },
+  "btn_quadrado_pressed": {
+   "x": 868,
+   "y": 280,
+   "w": 96,
+   "h": 96
+  },
+  "btn_retangulo_disabled": {
+   "x": 300,
+   "y": 596,
+   "w": 144,
+   "h": 80
+  },
+  "btn_retangulo_normal": {
+   "x": 4,
+   "y": 596,
+   "w": 144,
+   "h": 80
+  },
+  "btn_retangulo_pressed": {
+   "x": 152,
+   "y": 596,
+   "w": 144,
+   "h": 80
+  },
+  "canto_moldura": {
+   "x": 700,
+   "y": 488,
+   "w": 96,
+   "h": 96
+  },
+  "celular_moldura": {
+   "x": 4,
+   "y": 4,
+   "w": 240,
+   "h": 480
+  },
+  "checkbox_marcado": {
+   "x": 968,
+   "y": 280,
+   "w": 40,
+   "h": 40
+  },
+  "checkbox_vazio": {
+   "x": 968,
+   "y": 324,
+   "w": 40,
+   "h": 40
+  },
+  "icone_banheiro": {
+   "x": 612,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_celular": {
+   "x": 844,
+   "y": 596,
+   "w": 72,
+   "h": 72
+  },
+  "icone_compras": {
+   "x": 692,
+   "y": 596,
+   "w": 72,
+   "h": 72
+  },
+  "icone_config": {
+   "x": 920,
+   "y": 596,
+   "w": 72,
+   "h": 72
+  },
+  "icone_cozinha": {
+   "x": 536,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_decor": {
+   "x": 688,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_expandir": {
+   "x": 840,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_fechar": {
+   "x": 308,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_ferramenta": {
+   "x": 4,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_inventario": {
+   "x": 616,
+   "y": 596,
+   "w": 72,
+   "h": 72
+  },
+  "icone_pausa": {
+   "x": 156,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_play": {
+   "x": 232,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_quarto": {
+   "x": 460,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_recolher": {
+   "x": 764,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_sala": {
+   "x": 384,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_status": {
+   "x": 80,
+   "y": 680,
+   "w": 72,
+   "h": 72
+  },
+  "icone_tarefas": {
+   "x": 768,
+   "y": 596,
+   "w": 72,
+   "h": 72
+  },
+  "inventario_base": {
+   "x": 248,
+   "y": 4,
+   "w": 432,
+   "h": 272
+  },
+  "movel_cadeira": {
+   "x": 916,
+   "y": 680,
+   "w": 64,
+   "h": 64
+  },
+  "movel_luminaria": {
+   "x": 140,
+   "y": 756,
+   "w": 64,
+   "h": 64
+  },
+  "movel_mesa": {
+   "x": 72,
+   "y": 756,
+   "w": 64,
+   "h": 64
+  },
+  "movel_planta": {
+   "x": 208,
+   "y": 756,
+   "w": 64,
+   "h": 64
+  },
+  "movel_sofa": {
+   "x": 4,
+   "y": 756,
+   "w": 64,
+   "h": 64
+  },
+  "painel_fosco": {
+   "x": 472,
+   "y": 280,
+   "w": 192,
+   "h": 144
+  },
+  "painel_vidro": {
+   "x": 276,
+   "y": 280,
+   "w": 192,
+   "h": 144
+  },
+  "pilula_azul": {
+   "x": 248,
+   "y": 444,
+   "w": 128,
+   "h": 40
+  },
+  "pilula_laranja": {
+   "x": 380,
+   "y": 444,
+   "w": 128,
+   "h": 40
+  },
+  "pilula_verde": {
+   "x": 512,
+   "y": 444,
+   "w": 128,
+   "h": 40
+  },
+  "slot_preenchido": {
+   "x": 448,
+   "y": 596,
+   "w": 80,
+   "h": 80
+  },
+  "slot_selecionado": {
+   "x": 532,
+   "y": 596,
+   "w": 80,
+   "h": 80
+  },
+  "slot_vazio": {
+   "x": 900,
+   "y": 488,
+   "w": 80,
+   "h": 80
+  },
+  "status_base": {
+   "x": 684,
+   "y": 4,
+   "w": 320,
+   "h": 208
+  },
+  "thumb_scroll": {
+   "x": 984,
+   "y": 488,
+   "w": 24,
+   "h": 64
+  },
+  "toggle_desligado": {
+   "x": 800,
+   "y": 380,
+   "w": 88,
+   "h": 44
+  },
+  "toggle_ligado": {
+   "x": 896,
+   "y": 756,
+   "w": 88,
+   "h": 44
+  },
+  "trilho_scroll": {
+   "x": 248,
+   "y": 280,
+   "w": 24,
+   "h": 160
+  }
+ }
+}

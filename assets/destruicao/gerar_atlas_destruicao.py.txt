@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""T3.6 — atlas compartilhado de destruicao (procedural, seed fixa).
+
+Gera DOIS arquivos (overlay RGBA, fundo transparente):
+  atlas_destruicao.png  1024x1024, grade 4x4, celula 256
+    colunas = superficies: parede | piso | movel | porta
+    linhas  = faixas: gasto | sujo | quebrado | maximo
+    (maximo = prisao 100% futura T5.6; na rotina o teto
+     gradual e 0,72 — ver destruicao_texturas.gd)
+  atlas_revelacao.png   512x256, 2 celulas 256
+    mae | crianca — variante PROPRIA de revelacao (T5.6):
+    tecido gasto/costura e pele cansada abstratos, SEM
+    desenhar personagem e SEM textura de parede no corpo.
+    Placeholder de especificacao ate o A/B do Lukas.
+
+Cores do projeto escurecendo (pastel coral / manteiga /
+marrom-salmao), sem foto crua, sem grunge generico.
+Uma celula por faixa/superficie; nenhum mapa por objeto.
+Uso: python3 gerar_atlas_destruicao.py.txt [pasta_saida]
+"""
+import json
+import math
+import os
+import random
+import sys
+
+from PIL import Image, ImageDraw, ImageFilter
+
+CELL = 256
+SUPERFICIES = ["parede", "piso", "movel", "porta"]
+FAIXAS = ["gasto", "sujo", "quebrado", "maximo"]
+# intensidade visual por faixa (alfa-base do desenho)
+INTENSIDADE = [0.42, 0.62, 0.82, 1.00]
+
+# paleta: marrom-salmao escurecendo + coral gasto + manteiga
+SUJEIRA = (122, 84, 66)
+SUJEIRA_ESCURA = (74, 50, 44)
+QUASE_PRETO_QUENTE = (46, 32, 30)
+CORAL_GASTO = (196, 120, 96)
+MANTEIGA = (222, 190, 128)
+MOFO_SUAVE = (112, 130, 98)
+CLARO_DESCASCADO = (230, 210, 182)
+
+
+def camada():
+    return Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+
+
+def mancha(d, rng, cx, cy, r, cor, alfa):
+    """Bolha organica: poligono irregular suave."""
+    pts = []
+    n = rng.randint(9, 14)
+    for i in range(n):
+        ang = 2 * math.pi * i / n
+        rr = r * rng.uniform(0.55, 1.15)
+        pts.append((cx + rr * math.cos(ang), cy + rr * math.sin(ang) * 0.8))
+    d.polygon(pts, fill=cor + (alfa,))
+
+
+def escorrido(d, rng, x, y0, comprimento, largura, cor, alfa):
+    """Filete vertical de umidade (parede/porta)."""
+    pts_e, pts_d = [], []
+    passos = 10
+    for i in range(passos + 1):
+        t = i / passos
+        xx = x + math.sin(t * rng.uniform(2.0, 4.0)) * 3.0
+        w = largura * (1.0 - 0.55 * t) * rng.uniform(0.8, 1.2)
+        pts_e.append((xx - w, y0 + comprimento * t))
+        pts_d.append((xx + w, y0 + comprimento * t))
+    d.polygon(pts_e + pts_d[::-1], fill=cor + (alfa,))
+    mancha(d, rng, x, y0 + comprimento, largura * 1.6, cor, alfa)
+
+
+def trinca(d, rng, x, y, ang, comprimento, cor, alfa, largura=2):
+    """Trinca em passeio aleatorio com ramificacoes curtas."""
+    pts = [(x, y)]
+    passos = max(4, int(comprimento / 14))
+    for _ in range(passos):
+        ang += rng.uniform(-0.55, 0.55)
+        x += math.cos(ang) * 14
+        y += math.sin(ang) * 14
+        pts.append((x, y))
+        if rng.random() < 0.30:  # ramo
+            bx, by, ba = x, y, ang + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1)
+            ramo = [(bx, by)]
+            for _ in range(rng.randint(2, 4)):
+                ba += rng.uniform(-0.4, 0.4)
+                bx += math.cos(ba) * 10
+                by += math.sin(ba) * 10
+                ramo.append((bx, by))
+            d.line(ramo, fill=cor + (int(alfa * 0.8),), width=max(1, largura - 1))
+    # realce claro deslocado = relevo, depois a linha escura
+    d.line([(px + 1.5, py + 1.5) for px, py in pts],
+           fill=CLARO_DESCASCADO + (int(alfa * 0.28),), width=largura)
+    d.line(pts, fill=cor + (alfa,), width=largura)
+
+
+def cacos(d, rng, cx, cy, raio, n, alfa):
+    """Fragmentos triangulares claros/escuros (piso quebrado)."""
+    for _ in range(n):
+        ang = rng.uniform(0, 2 * math.pi)
+        dist = raio * math.sqrt(rng.random())
+        x, y = cx + dist * math.cos(ang), cy + dist * math.sin(ang) * 0.75
+        s = rng.uniform(5, 15)
+        a0 = rng.uniform(0, 2 * math.pi)
+        pts = [(x + s * math.cos(a0 + k * 2.1), y + s * math.sin(a0 + k * 2.1))
+               for k in range(3)]
+        cor = rng.choice([CLARO_DESCASCADO, CORAL_GASTO, SUJEIRA])
+        d.polygon(pts, fill=cor + (alfa,), outline=SUJEIRA_ESCURA + (alfa,))
+
+
+def riscos(d, rng, n, alfa, horizontal=True):
+    for _ in range(n):
+        x, y = rng.uniform(20, 236), rng.uniform(20, 236)
+        comp = rng.uniform(25, 90)
+        ang = rng.uniform(-0.18, 0.18) + (0 if horizontal else math.pi / 2)
+        cor = rng.choice([SUJEIRA_ESCURA, CLARO_DESCASCADO])
+        d.line([(x, y), (x + comp * math.cos(ang), y + comp * math.sin(ang))],
+               fill=cor + (alfa,), width=rng.randint(1, 2))
+
+
+def celula_casa(superficie, faixa):
+    rng = random.Random(hash((superficie, faixa, "t36")) & 0xFFFF)
+    k = INTENSIDADE[faixa]
+    base, detalhe = camada(), camada()
+    db, dd = ImageDraw.Draw(base), ImageDraw.Draw(detalhe)
+
+    # --- sujeira/mancha escurecendo (todas as superficies) ---
+    n_manchas = [5, 8, 11, 15][faixa]
+    for _ in range(n_manchas):
+        cx, cy = rng.uniform(15, 241), rng.uniform(15, 241)
+        if superficie == "parede":
+            cy = rng.uniform(90, 250)  # concentra na base
+        if superficie == "porta":
+            cy = rng.uniform(120, 250)  # pe da porta / chute
+        r = rng.uniform(18, 52) * (0.7 + 0.5 * k)
+        cor = rng.choice([SUJEIRA, SUJEIRA, CORAL_GASTO, MANTEIGA])
+        mancha(db, rng, cx, cy, r, cor, int(120 * k))
+        mancha(db, rng, cx, cy, r * 0.55, SUJEIRA_ESCURA, int(110 * k))
+    if faixa >= 1:  # mofo suave so em manchas pontuais
+        for _ in range([0, 2, 3, 5][faixa]):
+            mancha(db, rng, rng.uniform(20, 236), rng.uniform(140, 245),
+                   rng.uniform(10, 26), MOFO_SUAVE, int(70 * k))
+
+    # --- especifico por superficie ---
+    if superficie == "parede":
+        for _ in range([2, 4, 6, 9][faixa]):  # escorridos do topo
+            escorrido(db, rng, rng.uniform(15, 241), 0,
+                      rng.uniform(70, 200) * (0.6 + 0.5 * k),
+                      rng.uniform(4, 10), SUJEIRA, int(105 * k))
+        if faixa >= 2:  # descascado: claro com borda escura
+            for _ in range([0, 0, 3, 6][faixa]):
+                cx, cy = rng.uniform(35, 221), rng.uniform(35, 221)
+                r = rng.uniform(16, 38)
+                mancha(dd, rng, cx, cy, r, SUJEIRA_ESCURA, int(160 * k))
+                mancha(dd, rng, cx, cy, r * 0.82, CLARO_DESCASCADO, int(145 * k))
+    elif superficie == "piso":
+        for _ in range([4, 7, 10, 14][faixa]):  # arrasto/arco de uso
+            cx, cy = rng.uniform(30, 226), rng.uniform(30, 226)
+            r = rng.uniform(25, 70)
+            a0 = rng.uniform(0, 360)
+            dd.arc([cx - r, cy - r * 0.7, cx + r, cy + r * 0.7],
+                   a0, a0 + rng.uniform(40, 130),
+                   fill=SUJEIRA_ESCURA + (int(90 * k),), width=3)
+        if faixa >= 2:
+            cacos(dd, rng, rng.uniform(70, 186), rng.uniform(70, 186),
+                  rng.uniform(45, 80), [0, 0, 14, 30][faixa], int(210 * k))
+    elif superficie == "movel":
+        for _ in range([2, 3, 4, 6][faixa]):  # aneis de copo/panela
+            cx, cy = rng.uniform(40, 216), rng.uniform(40, 216)
+            r = rng.uniform(14, 30)
+            dd.ellipse([cx - r, cy - r * 0.8, cx + r, cy + r * 0.8],
+                       outline=SUJEIRA_ESCURA + (int(120 * k),), width=3)
+        riscos(dd, rng, [5, 9, 14, 20][faixa], int(110 * k))
+        if faixa >= 2:  # lascas nas bordas
+            for _ in range([0, 0, 5, 9][faixa]):
+                x = rng.choice([rng.uniform(0, 30), rng.uniform(226, 256),
+                                rng.uniform(20, 236)])
+                y = rng.uniform(0, 256) if x < 40 or x > 216 else rng.choice(
+                    [rng.uniform(0, 25), rng.uniform(231, 256)])
+                s = rng.uniform(8, 22)
+                dd.polygon([(x, y), (x + s, y + s * 0.4), (x + s * 0.3, y + s)],
+                           fill=CLARO_DESCASCADO + (int(200 * k),),
+                           outline=SUJEIRA_ESCURA + (int(180 * k),))
+        if faixa == 3:  # tabua rachada (maximo)
+            trinca(dd, rng, 8, rng.uniform(90, 166), 0.05, 240,
+                   QUASE_PRETO_QUENTE, 235, largura=4)
+    elif superficie == "porta":
+        for _ in range([6, 9, 12, 16][faixa]):  # veio vertical gasto
+            x = rng.uniform(10, 246)
+            dd.line([(x, rng.uniform(0, 60)), (x + rng.uniform(-6, 6), 256)],
+                    fill=SUJEIRA + (int(70 * k),), width=rng.randint(1, 3))
+        # desgaste ao redor da macaneta (lado direito, meio)
+        mancha(db, rng, 218, 128, 34 + 22 * k, SUJEIRA_ESCURA, int(130 * k))
+        riscos(dd, rng, [4, 7, 11, 16][faixa], int(100 * k), horizontal=False)
+        if faixa == 3:  # lasca grande / buraco de impacto (sem gore)
+            cx, cy = rng.uniform(90, 150), rng.uniform(90, 160)
+            for _ in range(9):
+                ang = rng.uniform(0, 2 * math.pi)
+                comp = rng.uniform(25, 70)
+                dd.line([(cx, cy), (cx + comp * math.cos(ang),
+                                    cy + comp * math.sin(ang))],
+                        fill=QUASE_PRETO_QUENTE + (230,), width=3)
+            mancha(dd, rng, cx, cy, 20, QUASE_PRETO_QUENTE, 245)
+            mancha(dd, rng, cx, cy, 12, SUJEIRA_ESCURA, 245)
+
+    # --- trinca/quebra por faixa ---
+    n_trincas = [0, 1, 3, 6][faixa] if superficie != "movel" else [0, 0, 1, 2][faixa]
+    for _ in range(n_trincas):
+        trinca(dd, rng, rng.uniform(20, 200), rng.uniform(10, 120),
+               rng.uniform(0.6, 2.2), rng.uniform(90, 220) * (0.6 + 0.5 * k),
+               QUASE_PRETO_QUENTE, int(215 * k),
+               largura=2 if faixa < 3 else 3)
+    if faixa == 3:  # veu escuro radial (sem borda de retangulo)
+        for rr, aa in [(150, 30), (115, 34), (80, 38)]:
+            db.ellipse([128 - rr, 128 - rr, 128 + rr, 128 + rr],
+                       fill=SUJEIRA_ESCURA + (aa,))
+
+    base = base.filter(ImageFilter.GaussianBlur(6))
+    img = Image.alpha_composite(base, detalhe.filter(ImageFilter.GaussianBlur(0.6)))
+    return aplicar_fade_borda(img, margem=36 if superficie in ("parede", "piso") else 18)
+
+
+def aplicar_fade_borda(img, margem):
+    """Alfa cai nas bordas: overlay quad nao mostra costura."""
+    mascara = Image.new("L", (CELL, CELL), 0)
+    d = ImageDraw.Draw(mascara)
+    d.rectangle([margem, margem, CELL - margem, CELL - margem], fill=255)
+    mascara = mascara.filter(ImageFilter.GaussianBlur(margem * 0.7))
+    alfa = img.split()[3]
+    img.putalpha(Image.composite(alfa, Image.new("L", (CELL, CELL), 0), mascara))
+    return img
+
+
+def celula_revelacao(quem):
+    """Placeholder abstrato: tecido gasto + pele cansada.
+    Nao e personagem, nao e parede: especificacao visual
+    para o A/B da troca de textura (T5.6)."""
+    rng = random.Random(hash((quem, "revelacao")) & 0xFFFF)
+    img = camada()
+    d = ImageDraw.Draw(img)
+    # metade tecido: trama + desbotado + costura
+    tecido = (168, 118, 104) if quem == "mae" else (140, 152, 168)
+    d.rectangle([0, 0, CELL, 128], fill=tecido + (235,))
+    for x in range(0, CELL, 4):
+        d.line([(x, 0), (x, 128)], fill=(0, 0, 0, 26), width=1)
+    for y in range(0, 128, 4):
+        d.line([(0, y), (CELL, y)], fill=(255, 255, 255, 20), width=1)
+    for _ in range(9):  # manchas/desbotado do tecido
+        mancha(d, rng, rng.uniform(10, 246), rng.uniform(8, 120),
+               rng.uniform(14, 40), rng.choice([SUJEIRA, MANTEIGA, CORAL_GASTO]), 90)
+    for x in range(8, CELL - 8, 14):  # costura tracejada
+        d.line([(x, 112), (x + 7, 112)], fill=CLARO_DESCASCADO + (200,), width=2)
+    for _ in range(12):  # fio solto / puido na barra
+        x = rng.uniform(5, 251)
+        d.line([(x, 126), (x + rng.uniform(-4, 4), 140)],
+               fill=tecido + (220,), width=1)
+    # metade pele cansada: tom abstrato, olheira suave, sem rosto
+    pele = (206, 158, 128) if quem == "mae" else (222, 178, 146)
+    d.rectangle([0, 128, CELL, CELL], fill=pele + (235,))
+    for _ in range(11):
+        mancha(d, rng, rng.uniform(10, 246), rng.uniform(138, 246),
+               rng.uniform(16, 44),
+               rng.choice([(188, 132, 110), (196, 150, 124), CORAL_GASTO]), 70)
+    for cx in (78, 178):  # sombra de cansaco (crescente abstrato)
+        d.arc([cx - 34, 168, cx + 34, 214], 15, 165,
+              fill=(120, 84, 88, 150), width=7)
+    img = img.filter(ImageFilter.GaussianBlur(1.2))
+    return aplicar_fade_borda(img, margem=10)
+
+
+def main():
+    saida = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(
+        os.path.abspath(__file__))
+    os.makedirs(saida, exist_ok=True)
+
+    atlas = Image.new("RGBA", (CELL * 4, CELL * 4), (0, 0, 0, 0))
+    for linha, _faixa in enumerate(FAIXAS):
+        for coluna, superficie in enumerate(SUPERFICIES):
+            atlas.paste(celula_casa(superficie, linha),
+                        (coluna * CELL, linha * CELL))
+    caminho = os.path.join(saida, "atlas_destruicao.png")
+    # quantizar 192 cores: disco ~6x menor, alfa preservado,
+    # sem banding visivel nestas manchas suaves (conferido)
+    atlas.quantize(colors=192, method=Image.Quantize.FASTOCTREE).save(
+        caminho, optimize=True)
+
+    revelacao = Image.new("RGBA", (CELL * 2, CELL), (0, 0, 0, 0))
+    for i, quem in enumerate(["mae", "crianca"]):
+        revelacao.paste(celula_revelacao(quem), (i * CELL, 0))
+    caminho_rev = os.path.join(saida, "atlas_revelacao.png")
+    revelacao.quantize(colors=192, method=Image.Quantize.FASTOCTREE).save(
+        caminho_rev, optimize=True)
+
+    manifesto = {
+        "tarefa": "T3.6",
+        "atlas_destruicao": {
+            "arquivo": "atlas_destruicao.png", "px": [1024, 1024],
+            "celula_px": CELL, "colunas_superficies": SUPERFICIES,
+            "linhas_faixas": FAIXAS, "intensidade": INTENSIDADE,
+            "maximo": "prisao 100% futura (T5.6); rotina teto 0,72",
+        },
+        "atlas_revelacao": {
+            "arquivo": "atlas_revelacao.png", "px": [512, 256],
+            "celula_px": CELL, "celulas": ["mae", "crianca"],
+            "nota": "placeholder tecido/pele cansada, sem personagem",
+        },
+    }
+    with open(os.path.join(saida, "atlas_destruicao.json"), "w",
+              encoding="utf-8") as f:
+        json.dump(manifesto, f, ensure_ascii=False, indent=2)
+
+    for p in (caminho, caminho_rev):
+        with Image.open(p) as im:
+            vram = im.width * im.height * 4 * 4 / 3  # RGBA + mipmaps
+            print(p, im.size, os.path.getsize(p), "bytes disco,",
+                  round(vram / 1048576, 2), "MiB VRAM est. c/ mipmaps")
+
+
+if __name__ == "__main__":
+    main()

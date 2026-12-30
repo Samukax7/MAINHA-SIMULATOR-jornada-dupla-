@@ -1,0 +1,357 @@
+{
+ "biblioteca": "cozinha_interativa",
+ "contrato_godot": "origem no centro da base no chao; largura X, altura Y, frente +Z (no Blender: frente -Y, altura Z). Portas giram no eixo Y do Godot (Z no Blender), forno no eixo X, gavetas deslizam +Z no Godot (-Y no Blender).",
+ "cor_amostrada": "AZUL_METAL do GLB do Lukas, linear (0.01, 0.736, 0.8), metallic baixado p/ 0.08",
+ "arquivos": {
+  "armario_baixo.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/armario_baixo.glb",
+   "dimensoes_m_LxPxA": [
+    1.2,
+    0.62,
+    0.9
+   ],
+   "bbox_medido_m_LxPxA": [
+    1.2,
+    0.62,
+    0.9
+   ],
+   "bbox_min_blender_xyz": [
+    -0.6,
+    -0.31,
+    0.0
+   ],
+   "tris": 424,
+   "kb": 39.1,
+   "pivos": [
+    "Pivo_Porta_Esquerda",
+    "Pivo_Porta_Direita"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "reconstruido das proporcoes/cores do GLB do Lukas (casca unica fechada impedia interior/pivos); turquesa amostrado de AZUL_METAL",
+   "tris_originais_lukas": 3886,
+   "nota": "original: Cubo.020 (armarios, conjunto)"
+  },
+  "gaveteiro.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/gaveteiro.glb",
+   "dimensoes_m_LxPxA": [
+    0.6,
+    0.62,
+    0.9
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.6,
+    0.62,
+    0.9
+   ],
+   "bbox_min_blender_xyz": [
+    -0.3,
+    -0.31,
+    0.0
+   ],
+   "tris": 728,
+   "kb": 69.1,
+   "pivos": [
+    "Pivo_Gaveta_1",
+    "Pivo_Gaveta_2",
+    "Pivo_Gaveta_3"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "reconstruido das proporcoes/cores do GLB do Lukas (casca unica fechada impedia interior/pivos); turquesa amostrado de AZUL_METAL",
+   "tris_originais_lukas": 3886,
+   "nota": "original: Cubo.020 (armarios, conjunto)"
+  },
+  "armario_alto.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/armario_alto.glb",
+   "dimensoes_m_LxPxA": [
+    1.6,
+    0.36,
+    0.8
+   ],
+   "bbox_medido_m_LxPxA": [
+    1.6,
+    0.36,
+    0.8
+   ],
+   "bbox_min_blender_xyz": [
+    -0.8,
+    -0.18,
+    0.0
+   ],
+   "tris": 380,
+   "kb": 35.4,
+   "pivos": [
+    "Pivo_Porta_Esquerda",
+    "Pivo_Porta_Direita"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "reconstruido das proporcoes/cores do GLB do Lukas (casca unica fechada impedia interior/pivos); turquesa amostrado de AZUL_METAL",
+   "tris_originais_lukas": 3886,
+   "nota": "original: Cubo.020 (armarios, conjunto); origem na base"
+  },
+  "fogao_forno.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/fogao_forno.glb",
+   "dimensoes_m_LxPxA": [
+    0.6,
+    0.62,
+    0.9
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.6,
+    0.62,
+    0.899
+   ],
+   "bbox_min_blender_xyz": [
+    -0.3,
+    -0.31,
+    0.0
+   ],
+   "tris": 1396,
+   "kb": 108.0,
+   "pivos": [
+    "Pivo_Porta_Forno"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "reconstruido das proporcoes/cores do GLB do Lukas (casca unica fechada impedia interior/pivos); turquesa amostrado de AZUL_METAL",
+   "tris_originais_lukas": 76434,
+   "nota": "original: Cubo.021"
+  },
+  "pia_bancada.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/pia_bancada.glb",
+   "dimensoes_m_LxPxA": [
+    1.2,
+    0.64,
+    0.96
+   ],
+   "bbox_medido_m_LxPxA": [
+    1.2,
+    0.64,
+    1.189
+   ],
+   "bbox_min_blender_xyz": [
+    -0.6,
+    -0.32,
+    0.0
+   ],
+   "tris": 876,
+   "kb": 74.6,
+   "pivos": [
+    "Pivo_Porta_Esquerda",
+    "Pivo_Porta_Direita"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "reconstruido das proporcoes/cores do GLB do Lukas (casca unica fechada impedia interior/pivos); turquesa amostrado de AZUL_METAL",
+   "tris_originais_lukas": 10232,
+   "nota": "original: Cubo.016 (bancada/pia); tampo a 0,96 e fundo da cuba a 0,78; torneira sobe acima do tampo (bbox medido inclui a torneira)"
+  },
+  "prato.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/prato.glb",
+   "dimensoes_m_LxPxA": [
+    0.26,
+    0.26,
+    0.032
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.26,
+    0.26,
+    0.032
+   ],
+   "bbox_min_blender_xyz": [
+    -0.13,
+    -0.13,
+    0.0
+   ],
+   "tris": 320,
+   "kb": 8.5,
+   "pivos": [],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": null
+  },
+  "tigela.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/tigela.glb",
+   "dimensoes_m_LxPxA": [
+    0.16,
+    0.16,
+    0.075
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.16,
+    0.16,
+    0.075
+   ],
+   "bbox_min_blender_xyz": [
+    -0.08,
+    -0.08,
+    0.0
+   ],
+   "tris": 280,
+   "kb": 7.3,
+   "pivos": [],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": null
+  },
+  "copo.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/copo.glb",
+   "dimensoes_m_LxPxA": [
+    0.08,
+    0.08,
+    0.12
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.08,
+    0.079,
+    0.12
+   ],
+   "bbox_min_blender_xyz": [
+    -0.04,
+    -0.039,
+    0.0
+   ],
+   "tris": 144,
+   "kb": 3.7,
+   "pivos": [],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": null
+  },
+  "xicara.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/xicara.glb",
+   "dimensoes_m_LxPxA": [
+    0.093,
+    0.08,
+    0.07
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.093,
+    0.079,
+    0.07
+   ],
+   "bbox_min_blender_xyz": [
+    -0.04,
+    -0.039,
+    0.0
+   ],
+   "tris": 336,
+   "kb": 10.6,
+   "pivos": [],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": null
+  },
+  "panela.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/panela.glb",
+   "dimensoes_m_LxPxA": [
+    0.3,
+    0.22,
+    0.17
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.311,
+    0.216,
+    0.179
+   ],
+   "bbox_min_blender_xyz": [
+    -0.156,
+    -0.108,
+    0.0
+   ],
+   "tris": 348,
+   "kb": 15.4,
+   "pivos": [],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": null
+  },
+  "talheres.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/cozinha_interativa/talheres.glb",
+   "dimensoes_m_LxPxA": [
+    0.143,
+    0.21,
+    0.01
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.143,
+    0.21,
+    0.008
+   ],
+   "bbox_min_blender_xyz": [
+    -0.067,
+    -0.105,
+    0.001
+   ],
+   "tris": 260,
+   "kb": 24.4,
+   "pivos": [],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": null
+  },
+  "geladeira.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/moveis/geladeira.glb",
+   "dimensoes_m_LxPxA": [
+    0.85,
+    0.755,
+    1.9
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.85,
+    0.755,
+    1.9
+   ],
+   "bbox_min_blender_xyz": [
+    -0.425,
+    -0.377,
+    0.0
+   ],
+   "tris": 440,
+   "kb": 42.8,
+   "pivos": [
+    "Pivo_Porta_Freezer",
+    "Pivo_Porta_Geladeira"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "reconstruido das proporcoes/cores do GLB do Lukas (casca unica fechada impedia interior/pivos); turquesa amostrado de AZUL_METAL",
+   "tris_originais_lukas": 10352,
+   "nota": "original: Cubo.014; substitui assets/moveis/geladeira.glb (mesma origem/frente/dimensoes do arquivo atual)"
+  },
+  "microondas.glb": {
+   "caminho": "~/workspace/godot/tour-apartamento/assets/moveis/microondas.glb",
+   "dimensoes_m_LxPxA": [
+    0.55,
+    0.4,
+    0.32
+   ],
+   "bbox_medido_m_LxPxA": [
+    0.55,
+    0.4,
+    0.32
+   ],
+   "bbox_min_blender_xyz": [
+    -0.275,
+    -0.2,
+    0.0
+   ],
+   "tris": 768,
+   "kb": 58.8,
+   "pivos": [
+    "Pivo_Porta_Microondas"
+   ],
+   "origem_frente": "centro da base; frente +Z no Godot (-Y no Blender)",
+   "fonte": "novo (sem peca correspondente no GLB do Lukas); paleta turquesa dele",
+   "tris_originais_lukas": null,
+   "nota": "substitui assets/moveis/microondas.glb (mesma origem/frente/dimensoes); sem peca no GLB do Lukas, paleta turquesa/preto dele"
+  }
+ },
+ "total": {
+  "tris": 6700,
+  "kb": 497.8,
+  "orcamento": "movel <=2500 tris, utensilio <=350, total <=18000 tris e <700 KB"
+ }
+}
