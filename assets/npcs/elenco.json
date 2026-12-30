@@ -1,0 +1,653 @@
+{
+ "_sobre": "Elenco de NPCs do MAINHA SIMULATOR (2026-12-26). Entram no jogo pelo evento da campainha (visita_evento.gd, tecla 1): policial/bombeiro/carteiro conversam na porta e vao embora; faztudo e visitas entram, conversam, fazem ronda, sentam e vao embora. Ver assets/npcs/README.md.",
+ "_pasta_definitiva": "res://assets/npcs/ (GLBs); .blend de origem em ~/workspace/your_files/npcs/",
+ "_geracao": "texturas 2026-12-28: ~/workspace/blender/scripts/npcs_gerar_texturas.py + npcs_aplicar_texturas.py (atlas facial unico por NPC + atlas corporal 512 por ilhas; rig/pesos/animacoes preservados)",
+ "npcs": {
+  "policial_m": {
+   "id": "policial_m",
+   "nome": "Policial masculino",
+   "tipo": "profissao",
+   "profissao": "policial",
+   "sexo": "masculino",
+   "arquivo": "res://assets/npcs/policial_m.glb",
+   "altura_m": 1.72,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_male_idle.fbx), 41 ossos, pesos originais",
+   "triangulos": 11584,
+   "visual": "farda PMSE azul-petroleo/cinza-azulado escuro, gandola com 2 bolsos de peito, bolso de manga com bandeira SE, brasao dourado, tarjeta, cinto com fivela, quepe",
+   "acessorios": [
+    "Bone",
+    "QuepeFaixa"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/policial_m_policial_m_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,03 s, walk masculino do Lukas (npc_male_Walking.fbx), in-place, velocidade natural ~1,40 m/s; evento casa speed_scale 0,68 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/policial_m_policial_m_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "bombeiro_m": {
+   "id": "bombeiro_m",
+   "nome": "Bombeiro masculino",
+   "tipo": "profissao",
+   "profissao": "bombeiro",
+   "sexo": "masculino",
+   "arquivo": "res://assets/npcs/bombeiro_m.glb",
+   "altura_m": 1.72,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_male_idle.fbx), 41 ossos, pesos originais",
+   "triangulos": 11584,
+   "visual": "roupa de aproximacao preta com faixas refletivas amarelo-prata-amarelo (tronco/manga/perna), capacete vermelho com escudo dourado, luva bege",
+   "acessorios": [
+    "Capacete",
+    "CapaceteEscudo"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/bombeiro_m_bombeiro_m_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,03 s, walk masculino do Lukas (npc_male_Walking.fbx), in-place, velocidade natural ~1,40 m/s; evento casa speed_scale 0,68 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/bombeiro_m_bombeiro_m_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "carteiro_m": {
+   "id": "carteiro_m",
+   "nome": "Carteiro masculino",
+   "tipo": "profissao",
+   "profissao": "carteiro",
+   "sexo": "masculino",
+   "arquivo": "res://assets/npcs/carteiro_m.glb",
+   "altura_m": 1.72,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_male_idle.fbx), 41 ossos, pesos originais",
+   "triangulos": 11584,
+   "visual": "Correios: camisa amarela com ombros/gola azuis e emblema de envelope, manga curta azul, calca e bone azuis, bolsa transversal azul com cartas",
+   "acessorios": [
+    "Bone",
+    "BolsaCarteiro",
+    "AlcaBolsa",
+    "Cartas"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/carteiro_m_carteiro_m_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,03 s, walk masculino do Lukas (npc_male_Walking.fbx), in-place, velocidade natural ~1,40 m/s; evento casa speed_scale 0,68 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/carteiro_m_carteiro_m_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "faztudo_m": {
+   "id": "faztudo_m",
+   "nome": "Faz-tudo (encanador) masculino",
+   "tipo": "profissao",
+   "profissao": "faztudo",
+   "sexo": "masculino",
+   "arquivo": "res://assets/npcs/faztudo_m.glb",
+   "altura_m": 1.72,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_male_idle.fbx), 41 ossos, pesos originais",
+   "triangulos": 11584,
+   "visual": "macacao jeans com peitoral/alcas/botoes e chave no bolso sobre camiseta (coral m / manteiga f), bone, cinto de ferramentas",
+   "acessorios": [
+    "Bone",
+    "CintoFerramentas",
+    "BolsaFerramenta",
+    "Martelo",
+    "ChaveInglesa"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/faztudo_m_faztudo_m_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,03 s, walk masculino do Lukas (npc_male_Walking.fbx), in-place, velocidade natural ~1,40 m/s; evento casa speed_scale 0,68 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd",
+    "sentar": "loop 9,2 s, retarget do sentar da mae (pernas cruzadas)"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/faztudo_m_faztudo_m_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "policial_f": {
+   "id": "policial_f",
+   "nome": "Policial feminina",
+   "tipo": "profissao",
+   "profissao": "policial",
+   "sexo": "feminino",
+   "arquivo": "res://assets/npcs/policial_f.glb",
+   "altura_m": 1.62,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_female_Idle.fbx), 65 ossos, pesos originais",
+   "triangulos": 11950,
+   "visual": "farda PMSE azul-petroleo/cinza-azulado escuro, gandola com 2 bolsos de peito, bolso de manga com bandeira SE, brasao dourado, tarjeta, cinto com fivela, quepe",
+   "acessorios": [
+    "Bone",
+    "QuepeFaixa"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/policial_f_policial_f_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,0 s, walk feminino do Lukas (female_npc_Walk.fbx), in-place, velocidade natural ~1,34 m/s; evento casa speed_scale 0,71 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/policial_f_policial_f_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "bombeiro_f": {
+   "id": "bombeiro_f",
+   "nome": "Bombeiro feminina",
+   "tipo": "profissao",
+   "profissao": "bombeiro",
+   "sexo": "feminino",
+   "arquivo": "res://assets/npcs/bombeiro_f.glb",
+   "altura_m": 1.62,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_female_Idle.fbx), 65 ossos, pesos originais",
+   "triangulos": 11950,
+   "visual": "roupa de aproximacao preta com faixas refletivas amarelo-prata-amarelo (tronco/manga/perna), capacete vermelho com escudo dourado, luva bege",
+   "acessorios": [
+    "Capacete",
+    "CapaceteEscudo"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/bombeiro_f_bombeiro_f_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,0 s, walk feminino do Lukas (female_npc_Walk.fbx), in-place, velocidade natural ~1,34 m/s; evento casa speed_scale 0,71 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/bombeiro_f_bombeiro_f_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "carteiro_f": {
+   "id": "carteiro_f",
+   "nome": "Carteiro feminina",
+   "tipo": "profissao",
+   "profissao": "carteiro",
+   "sexo": "feminino",
+   "arquivo": "res://assets/npcs/carteiro_f.glb",
+   "altura_m": 1.62,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_female_Idle.fbx), 65 ossos, pesos originais",
+   "triangulos": 11950,
+   "visual": "Correios: camisa amarela com ombros/gola azuis e emblema de envelope, manga curta azul, calca e bone azuis, bolsa transversal azul com cartas",
+   "acessorios": [
+    "Bone",
+    "BolsaCarteiro",
+    "AlcaBolsa",
+    "Cartas"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/carteiro_f_carteiro_f_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,0 s, walk feminino do Lukas (female_npc_Walk.fbx), in-place, velocidade natural ~1,34 m/s; evento casa speed_scale 0,71 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/carteiro_f_carteiro_f_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "faztudo_f": {
+   "id": "faztudo_f",
+   "nome": "Faz-tudo (encanador) feminino",
+   "tipo": "profissao",
+   "profissao": "faztudo",
+   "sexo": "feminino",
+   "arquivo": "res://assets/npcs/faztudo_f.glb",
+   "altura_m": 1.62,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_female_Idle.fbx), 65 ossos, pesos originais",
+   "triangulos": 11950,
+   "visual": "macacao jeans com peitoral/alcas/botoes e chave no bolso sobre camiseta (coral m / manteiga f), bone, cinto de ferramentas",
+   "acessorios": [
+    "Bone",
+    "CintoFerramentas",
+    "BolsaFerramenta",
+    "Martelo",
+    "ChaveInglesa"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/faztudo_f_faztudo_f_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,0 s, walk feminino do Lukas (female_npc_Walk.fbx), in-place, velocidade natural ~1,34 m/s; evento casa speed_scale 0,71 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd",
+    "sentar": "loop 9,2 s, retarget do sentar da mae (pernas cruzadas)"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/faztudo_f_faztudo_f_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "visita_m1": {
+   "id": "visita_m1",
+   "nome": "Visita comum masculino 1",
+   "tipo": "visita_aleatoria",
+   "profissao": null,
+   "sexo": "masculino",
+   "arquivo": "res://assets/npcs/visita_m1.glb",
+   "altura_m": 1.72,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_male_idle.fbx), 41 ossos, pesos originais",
+   "triangulos": 11584,
+   "visual": "pessoa comum, roupa/cabelo/pele variados",
+   "acessorios": [],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/visita_m1_visita_m1_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,03 s, walk masculino do Lukas (npc_male_Walking.fbx), in-place, velocidade natural ~1,40 m/s; evento casa speed_scale 0,68 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd",
+    "sentar": "loop 9,2 s, retarget do sentar da mae (pernas cruzadas)"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/visita_m1_visita_m1_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "visita_m2": {
+   "id": "visita_m2",
+   "nome": "Visita comum masculino 2",
+   "tipo": "visita_aleatoria",
+   "profissao": null,
+   "sexo": "masculino",
+   "arquivo": "res://assets/npcs/visita_m2.glb",
+   "altura_m": 1.72,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_male_idle.fbx), 41 ossos, pesos originais",
+   "triangulos": 11584,
+   "visual": "pessoa comum, roupa/cabelo/pele variados",
+   "acessorios": [
+    "BoneTras"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/visita_m2_visita_m2_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,03 s, walk masculino do Lukas (npc_male_Walking.fbx), in-place, velocidade natural ~1,40 m/s; evento casa speed_scale 0,68 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd",
+    "sentar": "loop 9,2 s, retarget do sentar da mae (pernas cruzadas)"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/visita_m2_visita_m2_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "visita_f1": {
+   "id": "visita_f1",
+   "nome": "Visita comum feminina 1",
+   "tipo": "visita_aleatoria",
+   "profissao": null,
+   "sexo": "feminino",
+   "arquivo": "res://assets/npcs/visita_f1.glb",
+   "altura_m": 1.62,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_female_Idle.fbx), 65 ossos, pesos originais",
+   "triangulos": 11950,
+   "visual": "pessoa comum, roupa/cabelo/pele variados",
+   "acessorios": [
+    "RaboCavalo"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/visita_f1_visita_f1_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,0 s, walk feminino do Lukas (female_npc_Walk.fbx), in-place, velocidade natural ~1,34 m/s; evento casa speed_scale 0,71 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd",
+    "sentar": "loop 9,2 s, retarget do sentar da mae (pernas cruzadas)"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/visita_f1_visita_f1_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  },
+  "visita_f2": {
+   "id": "visita_f2",
+   "nome": "Visita comum feminina 2",
+   "tipo": "visita_aleatoria",
+   "profissao": null,
+   "sexo": "feminino",
+   "arquivo": "res://assets/npcs/visita_f2.glb",
+   "altura_m": 1.62,
+   "origem_no_chao": true,
+   "rig": "Mixamo do Lukas (npc_female_Idle.fbx), 65 ossos, pesos originais",
+   "triangulos": 11950,
+   "visual": "pessoa comum, roupa/cabelo/pele variados",
+   "acessorios": [
+    "Coque"
+   ],
+   "expressoes": [
+    "neutra",
+    "feliz",
+    "preocupada",
+    "brava",
+    "piscando"
+   ],
+   "atlas_rosto": {
+    "material": "Rosto_Textura",
+    "celulas": 5,
+    "ordem_colunas": [
+     "neutra",
+     "feliz",
+     "preocupada",
+     "brava",
+     "piscando"
+    ],
+    "uv": "assado na primeira celula (u 0..0,2); trocar com uv1_offset.x = coluna/5, uv1_scale=(1,1,1)",
+    "arquivo": "res://assets/npcs/visita_f2_visita_f2_rosto.png (unico deste NPC; extraido do GLB pela Godot)"
+   },
+   "animacoes": {
+    "idle_visita": "loop, idle original do Lukas",
+    "walk": "loop 1,0 s, walk feminino do Lukas (female_npc_Walk.fbx), in-place, velocidade natural ~1,34 m/s; evento casa speed_scale 0,71 p/ andar a 0,95 m/s sem patinar",
+    "conversa": "loop 7,5 s, retarget do Talking__1 (mesma da mae/filho); API Conversa.tocar/parar em res://conversa.gd",
+    "sentar": "loop 9,2 s, retarget do sentar da mae (pernas cruzadas)"
+   },
+   "api_esperada": {
+    "spawn": "instanciar o GLB, posicionar na porta de entrada (fora, olhando p/ dentro) e tocar idle_visita",
+    "expressao": "componente expressao_facial.gd com mapa_colunas {neutra:0, feliz:1, preocupada:2, brava:3, piscando:4} e sem_piscar=[piscando]; set_expressao(nome)",
+    "animacao": "AnimationPlayer do GLB: play(\"idle_visita\") parado, play(\"walk\") andando (raiz detrendada), Conversa.tocar(npc) conversando",
+    "despawn": "queue_free() ao sair; material do rosto ja e duplicado por instancia pelo componente"
+   },
+   "atlas_corpo": {
+    "arquivo": "res://assets/npcs/visita_f2_visita_f2_corpo.png (extraido do GLB pela Godot)",
+    "tamanho": "512x512",
+    "ilhas": "tronco/cabeca/braco_l/braco_r/perna_l/perna_r por osso dominante; material Corpo"
+   }
+  }
+ }
+}
